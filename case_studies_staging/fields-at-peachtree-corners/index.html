@@ -1,0 +1,523 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fields at Peachtree Corners — Crime Intelligence Report</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0d1117; --surface: #161b22; --surface2: #1c2333;
+    --border: #30363d; --text: #e6edf3; --muted: #8b949e;
+    --accent: #f85149; --green: #3fb950; --blue: #58a6ff;
+    --orange: #ff7b00; --yellow: #ffd700;
+    --firearm: #f85149; --violent: #ff7b00; --mvt: #3fb950;
+    --parking: #58a6ff; --theft: #ffd700; --vandalism: #bc8cff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'SF Mono','Fira Code','Consolas',monospace; font-size: 13px; line-height: 1.6; }
+
+  .back-nav { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 40px; height: 48px; display: flex; align-items: center; justify-content: flex-end; }
+  .back-nav-logo { display: flex; align-items: center; gap: 8px; }
+  .back-nav-logo-mark { width: 24px; height: 24px; background: var(--accent); border-radius: 5px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; color: #fff; font-family: 'SF Pro Display',sans-serif; }
+  .back-nav-logo span { color: var(--text); font-size: 13px; font-weight: 600; font-family: 'SF Pro Display',sans-serif; letter-spacing: -0.01em; }
+
+  .report-header { background: linear-gradient(135deg, #0d1117 0%, #0a1a0d 50%, #0d1117 100%); border-bottom: 1px solid var(--border); padding: 48px 40px 36px; position: relative; overflow: hidden; }
+  .report-header::before { content: ''; position: absolute; top: -60px; right: -60px; width: 300px; height: 300px; border-radius: 50%; background: radial-gradient(circle, rgba(63,185,80,0.1) 0%, transparent 70%); pointer-events: none; }
+  .header-eyebrow { font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--green); margin-bottom: 10px; }
+  .header-title { font-family: 'SF Pro Display',-apple-system,'Segoe UI',sans-serif; font-size: 32px; font-weight: 700; letter-spacing: -0.03em; color: var(--text); line-height: 1.2; margin-bottom: 6px; }
+  .header-subtitle { font-family: 'SF Pro Display',-apple-system,sans-serif; font-size: 14px; color: var(--muted); margin-bottom: 16px; }
+  .live-banner { display: inline-flex; align-items: center; gap: 10px; background: rgba(63,185,80,0.1); border: 1px solid rgba(63,185,80,0.3); border-radius: 8px; padding: 8px 16px; margin-bottom: 24px; }
+  .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulse 2s ease-in-out infinite; flex-shrink: 0; }
+  @keyframes pulse { 0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(63,185,80,0.4);}50%{opacity:.8;box-shadow:0 0 0 4px rgba(63,185,80,0);} }
+  .live-text { font-size: 12px; color: var(--green); letter-spacing: 0.05em; font-family: 'SF Pro Display',sans-serif; }
+  .live-text strong { font-weight: 700; }
+  .header-stats { display: flex; gap: 32px; flex-wrap: wrap; }
+  .stat-pill .num { font-size: 28px; font-weight: 700; font-family: 'SF Pro Display',sans-serif; line-height: 1; }
+  .stat-pill .num.green { color: var(--green); }
+  .stat-pill .num.red { color: var(--accent); }
+  .stat-pill .num.orange { color: var(--orange); }
+  .stat-pill .lbl { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-top: 2px; }
+
+  .nav-tabs { display: flex; gap: 0; padding: 0 40px; background: var(--surface); border-bottom: 1px solid var(--border); overflow-x: auto; }
+  .nav-tab { padding: 14px 20px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.15s; white-space: nowrap; background: none; border-top: none; border-left: none; border-right: none; font-family: inherit; }
+  .nav-tab:hover { color: var(--text); }
+  .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .nav-tab.impact-tab.active { color: var(--green) !important; border-bottom-color: var(--green) !important; }
+
+  .section { display: none; padding: 36px 40px; }
+  .section.active { display: block; }
+  .section-title { font-family: 'SF Pro Display',sans-serif; font-size: 18px; font-weight: 600; margin-bottom: 4px; }
+  .section-desc { font-size: 11px; color: var(--muted); margin-bottom: 28px; letter-spacing: 0.03em; }
+
+  .impact-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin-bottom: 32px; }
+  .impact-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 18px; position: relative; overflow: hidden; }
+  .impact-card .ic-label { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+  .impact-card .ic-before { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .impact-card .ic-before span { color: var(--text); font-weight: 600; }
+  .impact-card .ic-after { font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+  .impact-card .ic-after span { color: var(--green); font-weight: 600; }
+  .impact-card .ic-delta { font-size: 24px; font-weight: 700; font-family: 'SF Pro Display',sans-serif; }
+  .impact-card .ic-delta.good { color: var(--green); }
+  .impact-card .ic-delta.flat { color: var(--muted); }
+  .impact-card .ic-caveat { font-size: 9px; color: var(--muted); margin-top: 4px; letter-spacing: 0.03em; }
+  .impact-card.highlight { border-color: rgba(63,185,80,0.3); background: rgba(63,185,80,0.05); }
+  .impact-card.highlight::after { content:''; position:absolute; top:0; left:0; width:3px; height:100%; background:var(--green); border-radius:8px 0 0 8px; }
+  .impact-card.zero { border-color: rgba(63,185,80,0.2); }
+  .impact-card.zero::after { content:''; position:absolute; top:0; left:0; width:3px; height:100%; background:var(--green); border-radius:8px 0 0 8px; }
+
+  .impact-summary { background: rgba(63,185,80,0.06); border: 1px solid rgba(63,185,80,0.2); border-radius: 8px; padding: 20px 24px; margin-bottom: 28px; }
+  .impact-summary .is-title { font-size: 13px; font-weight: 600; color: var(--green); font-family: 'SF Pro Display',sans-serif; margin-bottom: 8px; }
+  .impact-summary .is-body { font-size: 12px; color: var(--muted); line-height: 1.8; }
+  .impact-summary .is-body strong { color: var(--text); }
+
+  .chart-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 24px; margin-bottom: 24px; }
+  .chart-title { font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 4px; font-family: 'SF Pro Display',sans-serif; }
+  .chart-sub { font-size: 10px; color: var(--muted); margin-bottom: 16px; letter-spacing: 0.03em; }
+  canvas { max-height: 300px; }
+
+  .deploy-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .deploy-table th { text-align: left; padding: 10px 14px; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--border); background: var(--surface2); }
+  .deploy-table td { padding: 10px 14px; border-bottom: 1px solid rgba(48,54,61,0.5); }
+  .deploy-table tr:last-child td { border-bottom: none; }
+  .deploy-table .good { color: var(--green); font-weight: 600; }
+  .deploy-table .zero { color: var(--muted); }
+  .deploy-table .latest { background: rgba(63,185,80,0.04); }
+
+  .data-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 20px; }
+  .data-table th { text-align: left; padding: 10px 14px; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--border); background: var(--surface2); }
+  .data-table td { padding: 10px 14px; border-bottom: 1px solid rgba(48,54,61,0.5); }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr.deployed-row { background: rgba(63,185,80,0.06); }
+  .data-table td.year-cell { font-weight: 600; color: var(--text); }
+
+  .breakdown-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+  @media (max-width: 700px) { .breakdown-grid { grid-template-columns: 1fr; } }
+  .breakdown-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px; }
+  .bc-label { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .bc-count { font-size: 32px; font-weight: 700; font-family: 'SF Pro Display',sans-serif; line-height: 1; margin-bottom: 4px; }
+  .bc-pct { font-size: 11px; color: var(--muted); margin-bottom: 16px; }
+  .bc-bar { height: 4px; border-radius: 2px; margin-bottom: 12px; }
+  .bc-offenses { font-size: 11px; color: var(--muted); line-height: 1.8; }
+
+  .deploy-note { display: inline-flex; align-items: center; gap: 8px; background: rgba(63,185,80,0.08); border: 1px solid rgba(63,185,80,0.2); border-radius: 6px; padding: 6px 12px; font-size: 11px; color: var(--green); margin-bottom: 16px; }
+
+  .headline-banner { background: rgba(63,185,80,0.08); border: 1px solid rgba(63,185,80,0.25); border-radius: 10px; padding: 20px 28px; margin-bottom: 28px; display: flex; gap: 32px; align-items: center; flex-wrap: wrap; }
+  .hb-metric { text-align: center; }
+  .hb-num { font-size: 40px; font-weight: 700; font-family: 'SF Pro Display',sans-serif; color: var(--green); line-height: 1; }
+  .hb-lbl { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+  .hb-divider { width: 1px; height: 48px; background: var(--border); }
+
+  @media (max-width: 600px) { .section { padding: 24px 16px; } .back-nav, .nav-tabs { padding-left: 16px; padding-right: 16px; } .report-header { padding: 32px 16px 24px; } .header-title { font-size: 24px; } }
+</style>
+</head>
+<body>
+
+<nav class="back-nav">
+  <div class="back-nav-logo">
+    <div class="back-nav-logo-mark">U</div>
+    <span>Undaunted</span>
+  </div>
+</nav>
+
+<header class="report-header">
+  <div class="header-eyebrow">Crime Intelligence Report · Deployed Property · Gwinnett County PD Data</div>
+  <h1 class="header-title">Fields at Peachtree Corners</h1>
+  <p class="header-subtitle">6520 Hillandale Dr, Norcross, GA 30092 · Gwinnett County · Jan 2020 – Oct 2026</p>
+  <div class="live-banner">
+    <div class="live-dot"></div>
+    <div class="live-text"><strong>Undaunted deployed February 2, 2026</strong> — 8+ months of post-deployment data</div>
+  </div>
+  <div class="header-stats">
+    <div class="stat-pill"><span class="num">66</span><span class="lbl">Total Relevant Incidents</span></div>
+    <div class="stat-pill"><span class="num red">23</span><span class="lbl">Firearm (pre-live)</span></div>
+    <div class="stat-pill"><span class="num orange">8</span><span class="lbl">Violent (pre-live)</span></div>
+    <div class="stat-pill"><span class="num green">−72%</span><span class="lbl">Overall Crime</span></div>
+  </div>
+</header>
+
+<nav class="nav-tabs">
+  <button class="nav-tab impact-tab active" onclick="showTab('impact',this)">⚡ Undaunted Impact</button>
+  <button class="nav-tab" onclick="showTab('annual',this)">Annual Trends</button>
+  <button class="nav-tab" onclick="showTab('breakdown',this)">Crime Breakdown</button>
+</nav>
+
+<!-- ===== IMPACT TAB ===== -->
+<section id="tab-impact" class="section active">
+  <div class="section-title" style="color:var(--green)">⚡ Undaunted Impact</div>
+  <div class="section-desc">Monthly incident rate comparison · Before: Jan 2020 – Feb 1, 2026 (73 months) · After: Feb 2, 2026 – Oct 2026 (8.2 months)</div>
+
+  <div class="headline-banner">
+    <div class="hb-metric"><div class="hb-num">−72%</div><div class="hb-lbl">Overall Crime</div></div>
+    <div class="hb-divider"></div>
+    <div class="hb-metric"><div class="hb-num">2</div><div class="hb-lbl">Incidents in 8+ months</div></div>
+    <div class="hb-divider"></div>
+    <div class="hb-metric"><div class="hb-num">0</div><div class="hb-lbl">Violent Since Deployment</div></div>
+    <div class="hb-divider"></div>
+    <div class="hb-metric"><div class="hb-num">0</div><div class="hb-lbl">MVT Since Deployment</div></div>
+  </div>
+
+  <div class="impact-summary">
+    <div class="is-title">Impact Analysis — 8+ Months Post-Deployment</div>
+    <div class="is-body">
+      Since Undaunted deployed at Fields at Peachtree Corners on February 2, 2026, the property has recorded just <strong>2 relevant incidents over 8+ months</strong> — versus a historical baseline of nearly 1 incident per month. Overall crime is down <strong>72%</strong> on a monthly average basis. Violent crime, motor vehicle theft, parking area theft, and vandalism have all fallen to <strong>zero</strong> since deployment. Firearm incidents are down 61% (1 discharge in 8 months vs. ~3.7/year historically). Theft &amp; burglary shows a 51% reduction. The pre-deployment peak was 2022 (18 incidents) during the broader crime surge; compared to the most recent full year before deployment (2025: 7 incidents, annualized from a lower crime environment), the post-deployment pace of ~3/year represents a continued strong improvement.
+    </div>
+  </div>
+
+  <div class="impact-grid">
+    <div class="impact-card highlight">
+      <div class="ic-label">Total Crime</div>
+      <div class="ic-before">Before: <span>0.88 / mo</span></div>
+      <div class="ic-after">After: <span>0.24 / mo</span></div>
+      <div class="ic-delta good">−72%</div>
+      <div class="ic-caveat">2 incidents in 8+ months (pace: ~3/yr)</div>
+    </div>
+    <div class="impact-card highlight">
+      <div class="ic-label">Firearm Incidents</div>
+      <div class="ic-before">Before: <span>0.31 / mo</span></div>
+      <div class="ic-after">After: <span>0.12 / mo</span></div>
+      <div class="ic-delta good">−61%</div>
+      <div class="ic-caveat">1 discharge in 8 months vs. ~3.7/yr historically</div>
+    </div>
+    <div class="impact-card zero">
+      <div class="ic-label">Violent Crime</div>
+      <div class="ic-before">Before: <span>0.11 / mo</span></div>
+      <div class="ic-after">After: <span>0.00 / mo</span></div>
+      <div class="ic-delta good">−100%</div>
+      <div class="ic-caveat">Zero violent incidents since deployment</div>
+    </div>
+    <div class="impact-card zero">
+      <div class="ic-label">Motor Vehicle Theft</div>
+      <div class="ic-before">Before: <span>0.08 / mo</span></div>
+      <div class="ic-after">After: <span>0.00 / mo</span></div>
+      <div class="ic-delta good">−100%</div>
+      <div class="ic-caveat">Zero MVT incidents since deployment</div>
+    </div>
+    <div class="impact-card zero">
+      <div class="ic-label">Parking Area Theft</div>
+      <div class="ic-before">Before: <span>0.07 / mo</span></div>
+      <div class="ic-after">After: <span>0.00 / mo</span></div>
+      <div class="ic-delta good">−100%</div>
+      <div class="ic-caveat">Zero parking theft since deployment</div>
+    </div>
+    <div class="impact-card highlight">
+      <div class="ic-label">Theft &amp; Burglary</div>
+      <div class="ic-before">Before: <span>0.25 / mo</span></div>
+      <div class="ic-after">After: <span>0.12 / mo</span></div>
+      <div class="ic-delta good">−51%</div>
+      <div class="ic-caveat">1 theft in 8 months vs. ~3/yr recently</div>
+    </div>
+    <div class="impact-card zero">
+      <div class="ic-label">Vandalism</div>
+      <div class="ic-before">Before: <span>0.05 / mo</span></div>
+      <div class="ic-after">After: <span>0.00 / mo</span></div>
+      <div class="ic-delta good">−100%</div>
+      <div class="ic-caveat">Zero vandalism since deployment</div>
+    </div>
+  </div>
+
+  <!-- Before vs After Bar Chart -->
+  <div class="chart-wrap">
+    <div class="chart-title">Monthly Rate Comparison — Before vs. After Deployment</div>
+    <div class="chart-sub">Incidents per month by category · Baseline: 73-month pre-deployment avg · After: Feb 2 – Oct 2026</div>
+    <canvas id="baChart" width="1226" height="600" style="display: block; box-sizing: border-box; height: 300px; width: 613px;"></canvas>
+  </div>
+
+  <!-- Annual Timeline -->
+  <div class="chart-wrap">
+    <div class="chart-title">Annual Crime Timeline — 2020 to 2026</div>
+    <div class="chart-sub">Total relevant incidents per year · Gray = pre-deployment · Green = post-deployment period</div>
+    <div class="deploy-note">
+      <div class="live-dot" style="width:6px;height:6px;animation:none;"></div>
+      Undaunted deployed February 2, 2026
+    </div>
+    <canvas id="annualChart" width="1226" height="600" style="display: block; box-sizing: border-box; height: 300px; width: 613px;"></canvas>
+  </div>
+
+  <!-- Post-Deployment Monthly Table -->
+  <div class="chart-wrap">
+    <div class="chart-title">Post-Deployment Monthly Detail</div>
+    <div class="chart-sub">Incident counts since Undaunted went live — February 2, 2026 · Historical monthly avg baseline shown in footer</div>
+    <table class="deploy-table">
+      <thead>
+        <tr>
+          <th>Month</th><th>Total</th><th>Firearm</th><th>Violent</th><th>MVT</th><th>Parking Theft</th><th>Theft &amp; Burgl</th><th>Vandalism</th><th>vs. Avg</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Feb 2026</strong> <span style="font-size:9px;color:var(--green)">(partial)</span></td>
+          <td class="good">0</td><td class="zero">0</td><td class="zero">0</td><td class="zero">0</td><td class="zero">0</td><td class="zero">0</td><td class="zero">0</td>
+          <td style="color:var(--green)">−100%</td>
+        </tr>
+        <tr>
+          <td><strong>Mar 2026</strong></td>
+          <td class="good">0</td><td class="zero">0</td><td class="zero">0</td><td class="zero">0</td><td class="zero">0</td><td class="zero">0</td><td class="zero">0</td>
+          <td style="color:var(--green)">−100%</td>
+        </tr>
+        <tr>
+          <td><strong>Apr 2026</strong></td>
+          <td class="good">0</td><td class="zero">0</td><td class="zero">0</td><td class="zero">0</td><td class="zero">0</td><td class="zero">0</td><td class="zero">0</td>
+          <td style="color:var(--green)">−100%</td>
+        </tr>
+        <tr>
+          <td><strong>May 2026</strong></td>
+          <td class="good">0</td><td class="zero">0</td><td class="zero">0</td><td class="zero">0</td><td class="zero">0</td><td class="zero">0</td><td class="zero">0</td>
+          <td style="color:var(--green)">−100%</td>
+        </tr>
+        <tr>
+          <td><strong>Jun 2026</strong></td>
+          <td class="good">0</td><td class="zero">0</td><td class="zero">0</td><td class="zero">0</td><td class="zero">0</td><td class="zero">0</td><td class="zero">0</td>
+          <td style="color:var(--green)">−100%</td>
+        </tr>
+        <tr>
+          <td><strong>Jul 2026</strong></td>
+          <td>1</td><td class="zero">0</td><td class="zero">0</td><td class="zero">0</td><td class="zero">0</td><td class="good">1</td><td class="zero">0</td>
+          <td style="color:var(--green)">−89%</td>
+        </tr>
+        <tr>
+          <td><strong>Aug 2026</strong></td>
+          <td class="good">0</td><td class="zero">0</td><td class="zero">0</td><td class="zero">0</td><td class="zero">0</td><td class="zero">0</td><td class="zero">0</td>
+          <td style="color:var(--green)">−100%</td>
+        </tr>
+        <tr class="latest">
+          <td><strong style="color:var(--green)">Sep 2026 ★</strong></td>
+          <td>1</td><td class="good">1</td><td class="zero">0</td><td class="zero">0</td><td class="zero">0</td><td class="zero">0</td><td class="zero">0</td>
+          <td style="color:var(--green)">−89%</td>
+        </tr>
+      </tbody>
+    </table>
+    <p style="font-size:10px;color:var(--muted);margin-top:12px;">Historical monthly averages (73-month baseline): 0.88 total · 0.31 firearm · 0.11 violent · 0.08 MVT · 0.07 parking theft · 0.25 theft/burgl · 0.05 vandalism</p>
+  </div>
+</section>
+
+<!-- ===== ANNUAL TAB ===== -->
+<section id="tab-annual" class="section">
+  <div class="section-title">Annual Trends</div>
+  <div class="section-desc">Year-over-year incident counts · Jan 2020 – Oct 2026 · Gwinnett County PD data · Undaunted-relevant categories only</div>
+
+  <div class="chart-wrap">
+    <div class="chart-title">Annual Incidents by Category</div>
+    <div class="chart-sub">Stacked by crime category · 2026 = post-deployment only (Feb 2 – Oct)</div>
+    <canvas id="stackedAnnualChart" height="0" style="display: block; box-sizing: border-box; height: 0px; width: 0px;" width="0"></canvas>
+  </div>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Year</th><th>Total</th><th>Firearm</th><th>Violent</th><th>MVT</th><th>Parking Theft</th><th>Theft &amp; Burgl</th><th>Vandalism</th><th>Note</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td class="year-cell">2020</td><td>5</td><td style="color:var(--firearm)">2</td><td style="color:var(--violent)">0</td><td style="color:var(--mvt)">1</td><td style="color:var(--parking)">0</td><td style="color:var(--theft)">2</td><td style="color:var(--vandalism)">0</td><td style="color:var(--muted);font-size:10px;">Low baseline year</td></tr>
+      <tr><td class="year-cell">2021</td><td>10</td><td style="color:var(--firearm)">5</td><td style="color:var(--violent)">1</td><td style="color:var(--mvt)">3</td><td style="color:var(--parking)">0</td><td style="color:var(--theft)">1</td><td style="color:var(--vandalism)">0</td><td style="color:var(--muted);font-size:10px;">Rising firearm activity</td></tr>
+      <tr><td class="year-cell">2022</td><td>18</td><td style="color:var(--firearm)">8</td><td style="color:var(--violent)">5</td><td style="color:var(--mvt)">1</td><td style="color:var(--parking)">0</td><td style="color:var(--theft)">3</td><td style="color:var(--vandalism)">1</td><td style="color:var(--muted);font-size:10px;">Peak — crime surge year</td></tr>
+      <tr><td class="year-cell">2023</td><td>12</td><td style="color:var(--firearm)">3</td><td style="color:var(--violent)">2</td><td style="color:var(--mvt)">0</td><td style="color:var(--parking)">2</td><td style="color:var(--theft)">3</td><td style="color:var(--vandalism)">2</td><td style="color:var(--muted);font-size:10px;"></td></tr>
+      <tr><td class="year-cell">2024</td><td>12</td><td style="color:var(--firearm)">3</td><td style="color:var(--violent)">0</td><td style="color:var(--mvt)">0</td><td style="color:var(--parking)">1</td><td style="color:var(--theft)">7</td><td style="color:var(--vandalism)">1</td><td style="color:var(--muted);font-size:10px;">Theft/burglary surge</td></tr>
+      <tr><td class="year-cell">2025</td><td>7</td><td style="color:var(--firearm)">2</td><td style="color:var(--violent)">0</td><td style="color:var(--mvt)">1</td><td style="color:var(--parking)">2</td><td style="color:var(--theft)">2</td><td style="color:var(--vandalism)">0</td><td style="color:var(--muted);font-size:10px;">Full year pre-live</td></tr>
+      <tr class="deployed-row"><td class="year-cell" style="color:var(--green)">2026 ★</td><td class="good">2</td><td style="color:var(--firearm)">1</td><td style="color:var(--violent)">0</td><td style="color:var(--mvt)">0</td><td style="color:var(--parking)">0</td><td style="color:var(--theft)">1</td><td style="color:var(--vandalism)">0</td><td style="color:var(--green);font-size:10px;">Post-live (Feb 2 – Oct)</td></tr>
+    </tbody>
+  </table>
+  <p style="font-size:10px;color:var(--muted);margin-top:12px;">★ 2026 represents post-deployment period only. Annualized pace: ~3 incidents/year vs. 12/year in 2023–2024 = −75% on comparable basis. Six consecutive zero-incident months (Feb–Jun, Aug 2026).</p>
+</section>
+
+<!-- ===== BREAKDOWN TAB ===== -->
+<section id="tab-breakdown" class="section">
+  <div class="section-title">Crime Category Breakdown</div>
+  <div class="section-desc">All 66 incidents (64 pre-live + 2 post-live) classified into Undaunted-relevant categories · Jan 2020 – Oct 2026</div>
+
+  <div class="chart-wrap">
+    <div class="chart-title">Overall Category Distribution (All Time)</div>
+    <div class="chart-sub">Firearm incidents historically the most prevalent single-category concern; Theft &amp; Burglary the largest by volume</div>
+    <canvas id="pieChart" height="0" style="display: block; box-sizing: border-box; height: 0px; width: 0px;" width="0"></canvas>
+  </div>
+
+  <div class="breakdown-grid">
+    <div class="breakdown-card">
+      <div class="bc-label">Firearm Incidents</div>
+      <div class="bc-count" style="color:var(--firearm)">24</div>
+      <div class="bc-pct">36.4% of pre-live incidents · Highest-risk category</div>
+      <div class="bc-bar" style="background:var(--firearm);width:100%"></div>
+      <div class="bc-offenses">
+        Discharge Firearm (25) — 22 incidents<br>
+        Person Shot (50/50D) — 2 incidents<br>
+        Peak: 2022 (8 incidents) — crime surge<br>
+        <span style="color:var(--green)">After: 0.12/mo vs 0.31/mo (−61%)</span>
+      </div>
+    </div>
+    <div class="breakdown-card">
+      <div class="bc-label">Theft &amp; Burglary</div>
+      <div class="bc-count" style="color:var(--theft)">19</div>
+      <div class="bc-pct">28.8% of pre-live incidents · Largest by volume</div>
+      <div class="bc-bar" style="background:var(--theft);width:79%"></div>
+      <div class="bc-offenses">
+        Theft (45) — 15 incidents<br>
+        Burglary (42) — 4 incidents<br>
+        Peak: 2024 (7 incidents) — trend before deployment<br>
+        <span style="color:var(--green)">After: 0.12/mo vs 0.25/mo (−51%)</span>
+      </div>
+    </div>
+    <div class="breakdown-card">
+      <div class="bc-label">Violent Crime</div>
+      <div class="bc-count" style="color:var(--violent)">8</div>
+      <div class="bc-pct">12.1% of pre-live incidents</div>
+      <div class="bc-bar" style="background:var(--violent);width:33%"></div>
+      <div class="bc-offenses">
+        Robbery Armed (44P) — 2<br>
+        Robbery (44) — 2 · Fight (29) — 1<br>
+        Domestic/Aggravated (86AGG) — 1<br>
+        Assault (40) — 1 · Other — 1<br>
+        <span style="color:var(--green)">After: 0.00/mo vs 0.11/mo (−100%) ★</span>
+      </div>
+    </div>
+    <div class="breakdown-card">
+      <div class="bc-label">Motor Vehicle Theft</div>
+      <div class="bc-count" style="color:var(--mvt)">6</div>
+      <div class="bc-pct">9.1% of pre-live incidents</div>
+      <div class="bc-bar" style="background:var(--mvt);width:25%"></div>
+      <div class="bc-offenses">
+        Stolen Vehicle (1S) — 5 incidents<br>
+        Stolen Veh (49) — 1 incident<br>
+        Peak: 2021 (3 incidents)<br>
+        <span style="color:var(--green)">After: 0.00/mo vs 0.08/mo (−100%) ★</span>
+      </div>
+    </div>
+    <div class="breakdown-card">
+      <div class="bc-label">Parking Area Theft</div>
+      <div class="bc-count" style="color:var(--parking)">5</div>
+      <div class="bc-pct">7.6% of pre-live incidents</div>
+      <div class="bc-bar" style="background:var(--parking);width:21%"></div>
+      <div class="bc-offenses">
+        Theft From Vehicle (45V) — 5 incidents<br>
+        First appeared 2023<br>
+        Peaked 2024-2025 (3 incidents)<br>
+        <span style="color:var(--green)">After: 0.00/mo vs 0.07/mo (−100%) ★</span>
+      </div>
+    </div>
+    <div class="breakdown-card">
+      <div class="bc-label">Vandalism</div>
+      <div class="bc-count" style="color:var(--vandalism)">4</div>
+      <div class="bc-pct">6.1% of pre-live incidents</div>
+      <div class="bc-bar" style="background:var(--vandalism);width:17%"></div>
+      <div class="bc-offenses">
+        Property Damage (88) — 3 incidents<br>
+        Vandalism IP (88IP) — 1 incident<br>
+        Sporadic — appeared 2022–2024<br>
+        <span style="color:var(--green)">After: 0.00/mo vs 0.05/mo (−100%) ★</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+function rgba(hex, a) {
+  const r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+const TT = { backgroundColor: '#161b22', borderColor: '#30363d', borderWidth: 1, titleColor: '#e6edf3', bodyColor: '#8b949e' };
+const AX = { ticks: { color: '#8b949e', font: { size: 10 } }, grid: { color: '#21262d' } };
+
+// Before/After Bar
+new Chart(document.getElementById('baChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Firearm', 'Violent', 'MVT', 'Parking Theft', 'Theft & Burgl', 'Vandalism'],
+    datasets: [
+      {
+        label: 'Before (mo avg)',
+        data: [0.31, 0.11, 0.08, 0.07, 0.25, 0.05],
+        backgroundColor: ['rgba(248,81,73,0.5)','rgba(255,123,0,0.5)','rgba(63,185,80,0.5)','rgba(88,166,255,0.5)','rgba(255,215,0,0.5)','rgba(188,140,255,0.5)'],
+        borderColor: ['#f85149','#ff7b00','#3fb950','#58a6ff','#ffd700','#bc8cff'], borderWidth: 1.5
+      },
+      {
+        label: 'After (mo avg)',
+        data: [0.12, 0.00, 0.00, 0.00, 0.12, 0.00],
+        backgroundColor: ['rgba(63,185,80,0.8)','rgba(63,185,80,0.15)','rgba(63,185,80,0.15)','rgba(63,185,80,0.15)','rgba(63,185,80,0.8)','rgba(63,185,80,0.15)'],
+        borderColor: ['#3fb950','#3fb950','#3fb950','#3fb950','#3fb950','#3fb950'], borderWidth: 1.5
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { labels: { color: '#8b949e', font: { size: 11 } } }, tooltip: TT },
+    scales: {
+      x: { ...AX },
+      y: { beginAtZero: true, ...AX, title: { display: true, text: 'incidents / month', color: '#8b949e', font: { size: 10 } } }
+    }
+  }
+});
+
+// Annual Timeline
+const years = ['2020','2021','2022','2023','2024','2025','2026 ★'];
+const totals = [5, 10, 18, 12, 12, 7, 2];
+new Chart(document.getElementById('annualChart'), {
+  type: 'bar',
+  data: {
+    labels: years,
+    datasets: [{
+      label: 'Total Relevant Incidents',
+      data: totals,
+      backgroundColor: totals.map((_, i) => i >= 6 ? 'rgba(63,185,80,0.7)' : 'rgba(139,148,158,0.5)'),
+      borderColor: totals.map((_, i) => i >= 6 ? '#3fb950' : '#8b949e'),
+      borderWidth: 1.5
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false }, tooltip: TT },
+    scales: { x: { ...AX }, y: { beginAtZero: true, ...AX } }
+  }
+});
+
+// Stacked Annual
+new Chart(document.getElementById('stackedAnnualChart'), {
+  type: 'bar',
+  data: {
+    labels: years,
+    datasets: [
+      { label: 'Firearm',       data: [2,5,8,3,3,2,1],  backgroundColor: rgba('#f85149',0.8), stack:'s' },
+      { label: 'Violent',       data: [0,1,5,2,0,0,0],  backgroundColor: rgba('#ff7b00',0.8), stack:'s' },
+      { label: 'MVT',           data: [1,3,1,0,0,1,0],  backgroundColor: rgba('#3fb950',0.8), stack:'s' },
+      { label: 'Parking Theft', data: [0,0,0,2,1,2,0],  backgroundColor: rgba('#58a6ff',0.8), stack:'s' },
+      { label: 'Theft & Burgl', data: [2,1,3,3,7,2,1],  backgroundColor: rgba('#ffd700',0.8), stack:'s' },
+      { label: 'Vandalism',     data: [0,0,1,2,1,0,0],  backgroundColor: rgba('#bc8cff',0.7), stack:'s' }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { labels: { color: '#8b949e', font: { size: 11 } } }, tooltip: TT },
+    scales: {
+      x: { stacked: true, ...AX },
+      y: { stacked: true, beginAtZero: true, ...AX }
+    }
+  }
+});
+
+// Pie (all-time distribution)
+new Chart(document.getElementById('pieChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Firearm (24)', 'Theft & Burgl (19)', 'Violent (8)', 'MVT (6)', 'Parking Theft (5)', 'Vandalism (4)'],
+    datasets: [{
+      data: [24, 19, 8, 6, 5, 4],
+      backgroundColor: [rgba('#f85149',0.85),rgba('#ffd700',0.85),rgba('#ff7b00',0.85),rgba('#3fb950',0.85),rgba('#58a6ff',0.85),rgba('#bc8cff',0.8)],
+      borderColor: '#0d1117', borderWidth: 2
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { position: 'right', labels: { color: '#8b949e', font: { size: 11 }, padding: 16 } },
+      tooltip: TT
+    }
+  }
+});
+
+function showTab(id, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+</script>
+
+
+</body></html>

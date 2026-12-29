@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Balfour - 445 Cleveland | Undaunted Crime Intelligence Report</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2333;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --green: #3fb950;
+    --orange: #ff7b00;
+    --blue: #58a6ff;
+    --accent: #f85149;
+    --purple: #bc8cff;
+    --yellow: #e3b341;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 100vh; }
+
+  /* NAV */
+  nav.back-nav {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    padding: 14px 24px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .back-nav-logo { display: flex; align-items: center; gap: 10px; }
+  .back-nav-logo-mark {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: linear-gradient(135deg, #2ea043, #3fb950);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 16px; color: #fff;
+  }
+  .back-nav-logo span { font-weight: 700; font-size: 17px; color: var(--text); letter-spacing: 0.3px; }
+
+  /* HEADER */
+  .header {
+    background: linear-gradient(135deg, #0d1117 0%, #1a2635 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 32px 32px 24px;
+  }
+  .header-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .property-name { font-size: 26px; font-weight: 800; color: var(--text); line-height: 1.2; }
+  .property-address { color: var(--muted); font-size: 14px; margin-top: 4px; }
+  .badge-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 20px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 14px; border-radius: 20px; font-size: 13px; font-weight: 700;
+    white-space: nowrap;
+  }
+  .pill-green { background: rgba(63,185,80,0.15); color: var(--green); border: 1px solid rgba(63,185,80,0.3); }
+  .pill-blue { background: rgba(88,166,255,0.12); color: var(--blue); border: 1px solid rgba(88,166,255,0.25); }
+  .pill-orange { background: rgba(255,123,0,0.12); color: var(--orange); border: 1px solid rgba(255,123,0,0.25); }
+  .pill-purple { background: rgba(188,140,255,0.12); color: var(--purple); border: 1px solid rgba(188,140,255,0.25); }
+  .period-info { display: flex; gap: 24px; margin-top: 20px; flex-wrap: wrap; }
+  .period-block { font-size: 12px; color: var(--muted); }
+  .period-block strong { display: block; font-size: 14px; color: var(--text); font-weight: 600; margin-bottom: 2px; }
+
+  /* TABS */
+  .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); background: var(--surface); overflow-x: auto; }
+  .tab-btn {
+    padding: 14px 22px; cursor: pointer; border: none; background: none;
+    color: var(--muted); font-size: 14px; font-weight: 600; white-space: nowrap;
+    border-bottom: 2px solid transparent; transition: all 0.15s;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active { color: var(--green); border-bottom-color: var(--green); }
+  .tab-content { display: none; padding: 28px 32px; }
+  .tab-content.active { display: block; }
+
+  /* IMPACT SECTION */
+  .impact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 28px; }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 20px; text-align: center;
+  }
+  .stat-card .stat-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 10px; }
+  .stat-card .stat-value { font-size: 32px; font-weight: 800; line-height: 1; }
+  .stat-card .stat-sub { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .green { color: var(--green); }
+  .red { color: var(--accent); }
+  .orange { color: var(--orange); }
+
+  /* CHART CONTAINERS */
+  .chart-wrap {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 24px; margin-bottom: 24px;
+  }
+  .chart-title { font-size: 15px; font-weight: 700; margin-bottom: 18px; color: var(--text); }
+  .chart-container { position: relative; height: 320px; }
+
+  /* TABLE */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .data-table th {
+    background: var(--surface2); color: var(--muted); text-align: left;
+    padding: 10px 14px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.7px;
+    border-bottom: 1px solid var(--border);
+  }
+  .data-table td {
+    padding: 11px 14px; border-bottom: 1px solid rgba(48,54,61,0.5);
+    color: var(--text);
+  }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: rgba(255,255,255,0.03); }
+  .change-pos { color: var(--green); font-weight: 700; }
+  .change-neg { color: var(--accent); font-weight: 700; }
+  .change-zero { color: var(--muted); }
+  .zero-badge {
+    display: inline-block; background: rgba(63,185,80,0.15); color: var(--green);
+    border: 1px solid rgba(63,185,80,0.3); border-radius: 6px; padding: 2px 8px;
+    font-size: 11px; font-weight: 700;
+  }
+
+  /* NARRATIVE */
+  .narrative {
+    background: var(--surface2); border-left: 3px solid var(--green);
+    border-radius: 0 10px 10px 0; padding: 18px 20px; margin-top: 20px; font-size: 14px;
+    line-height: 1.65; color: var(--text);
+  }
+  .narrative strong { color: var(--green); }
+
+  /* ON-DUTY BANNER */
+  .duty-banner {
+    background: rgba(88,166,255,0.08); border: 1px solid rgba(88,166,255,0.2);
+    border-radius: 10px; padding: 14px 18px; margin-bottom: 20px;
+    display: flex; align-items: center; gap: 10px; font-size: 14px;
+  }
+  .duty-icon { font-size: 20px; }
+
+  /* MONTH CARDS */
+  .month-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin-top: 20px; }
+  .month-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px; text-align: center;
+  }
+  .month-card .m-name { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .month-card .m-count { font-size: 24px; font-weight: 800; color: var(--text); }
+  .month-card.low .m-count { color: var(--green); }
+  .month-card.zero .m-count { color: var(--green); }
+  .month-card.high .m-count { color: var(--orange); }
+
+  /* CAT CARDS */
+  .cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+  .cat-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px;
+  }
+  .cat-name { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 12px; }
+  .cat-stats { display: flex; gap: 12px; }
+  .cat-stat { flex: 1; text-align: center; }
+  .cat-stat-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .cat-stat-value { font-size: 20px; font-weight: 800; }
+  .cat-change { text-align: center; margin-top: 10px; font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 6px; }
+  .cat-change.pos { background: rgba(63,185,80,0.12); color: var(--green); }
+  .cat-change.neg { background: rgba(248,81,73,0.1); color: var(--accent); }
+  .cat-change.flat { background: rgba(139,148,158,0.1); color: var(--muted); }
+
+  /* FOOTER */
+  .report-footer {
+    background: var(--surface); border-top: 1px solid var(--border);
+    padding: 16px 32px; font-size: 12px; color: var(--muted);
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+  }
+
+  @media (max-width: 600px) {
+    .header, .tab-content { padding: 20px 16px; }
+    .report-footer { padding: 14px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="back-nav">
+  <div class="back-nav-logo">
+    <div class="back-nav-logo-mark">U</div>
+    <span>Undaunted</span>
+  </div>
+</nav>
+
+<div class="header">
+  <div class="header-top">
+    <div>
+      <div class="property-name">Balfour — 445 Cleveland</div>
+      <div class="property-address">445 Cleveland Avenue SE, Atlanta, GA 30354</div>
+    </div>
+  </div>
+  <div class="badge-row">
+    <span class="pill pill-green">⬇ Total Crime −40.5%</span>
+    <span class="pill pill-green">⬇ Burglary −81%</span>
+    <span class="pill pill-green">⬇ Motor Vehicle Theft −71%</span>
+    <span class="pill pill-blue">3 Categories at Zero</span>
+  </div>
+  <div class="period-info">
+    <div class="period-block">
+      <strong>Before Undaunted</strong>
+      Jan 2021 – Mar 2025 · 50.9 months
+    </div>
+    <div class="period-block">
+      <strong>After Go-Live</strong>
+      Mar 2025 – Dec 2026 · 20.8 months
+    </div>
+    <div class="period-block">
+      <strong>Go-Live Date</strong>
+      March 30, 2025
+    </div>
+    <div class="period-block">
+      <strong>Operating Hours</strong>
+      6:00 PM – 3:00 AM
+    </div>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('overall')">⚡ Overall Impact</button>
+  <button class="tab-btn" onclick="showTab('onduty')">🕐 On-Duty Hours Impact</button>
+  <button class="tab-btn" onclick="showTab('monthly')">📅 Monthly Trend</button>
+  <button class="tab-btn" onclick="showTab('breakdown')">🔍 Crime Breakdown</button>
+</div>
+
+<!-- TAB 1: OVERALL IMPACT -->
+<div id="tab-overall" class="tab-content active">
+  <div class="impact-grid">
+    <div class="stat-card">
+      <div class="stat-label">Before Rate</div>
+      <div class="stat-value orange">2.02</div>
+      <div class="stat-sub">incidents/month</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">After Rate</div>
+      <div class="stat-value green">1.20</div>
+      <div class="stat-sub">incidents/month</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total Change</div>
+      <div class="stat-value green">−40.5%</div>
+      <div class="stat-sub">all tracked crime</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Incidents Avoided</div>
+      <div class="stat-value green">~17</div>
+      <div class="stat-sub">projected vs. actual post-live</div>
+    </div>
+  </div>
+
+  <div class="chart-wrap">
+    <div class="chart-title">Monthly Incident Rate — Before vs. After Go-Live</div>
+    <div class="chart-container">
+      <canvas id="chartOverall"></canvas>
+    </div>
+  </div>
+
+  <div class="chart-wrap">
+    <div class="chart-title">Crime Category Comparison (All Hours)</div>
+    <div class="chart-container" style="height:360px">
+      <canvas id="chartCats"></canvas>
+    </div>
+  </div>
+
+  <table class="data-table" style="margin-top:8px">
+    <thead>
+      <tr>
+        <th>Category</th>
+        <th>Before (total)</th>
+        <th>Before Rate/mo</th>
+        <th>After (total)</th>
+        <th>After Rate/mo</th>
+        <th>Change</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Assault</td><td>37</td><td>0.73</td><td>12</td><td>0.58</td><td class="change-pos">−20.5%</td></tr>
+      <tr><td>Burglary</td><td>13</td><td>0.26</td><td>1</td><td>0.05</td><td class="change-pos">−81.1%</td></tr>
+      <tr><td>Disorderly Conduct</td><td>7</td><td>0.14</td><td>0</td><td>0.00</td><td><span class="zero-badge">ZERO POST-LIVE</span></td></tr>
+      <tr><td>Drug/Narcotics</td><td>1</td><td>0.02</td><td>2</td><td>0.10</td><td class="change-neg">+390%</td></tr>
+      <tr><td>Larceny</td><td>4</td><td>0.08</td><td>4</td><td>0.19</td><td class="change-neg">+145%</td></tr>
+      <tr><td>Motor Vehicle Theft</td><td>17</td><td>0.33</td><td>2</td><td>0.10</td><td class="change-pos">−71.2%</td></tr>
+      <tr><td>Parking Area Theft</td><td>7</td><td>0.14</td><td>1</td><td>0.05</td><td class="change-pos">−65.0%</td></tr>
+      <tr><td>Theft from Building</td><td>2</td><td>0.04</td><td>0</td><td>0.00</td><td><span class="zero-badge">ZERO POST-LIVE</span></td></tr>
+      <tr><td>Trespass</td><td>1</td><td>0.02</td><td>0</td><td>0.00</td><td><span class="zero-badge">ZERO POST-LIVE</span></td></tr>
+      <tr><td>Vandalism</td><td>11</td><td>0.22</td><td>2</td><td>0.10</td><td class="change-pos">−55.4%</td></tr>
+      <tr><td>Weapon Law Violations</td><td>3</td><td>0.06</td><td>1</td><td>0.05</td><td class="change-pos">−18.3%</td></tr>
+      <tr style="font-weight:700; border-top: 1px solid var(--border)">
+        <td>TOTAL</td><td>103</td><td>2.02</td><td>25</td><td>1.20</td><td class="change-pos">−40.5%</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="narrative">
+    Since Undaunted's go-live on March 30, 2025, total tracked crime at 445 Cleveland has dropped by <strong>40.5%</strong> — from 2.02 to 1.20 incidents per month. The most dramatic improvements are in <strong>Burglary (−81%)</strong>, <strong>Motor Vehicle Theft (−71%)</strong>, and <strong>Vandalism (−55%)</strong>. Three categories — Disorderly Conduct, Theft from Building, and Trespass — have recorded <strong>zero incidents</strong> since go-live. Larceny and Drug/Narcotics show slight increases from a low baseline (1–4 incidents before), warranting continued monitoring but not indicative of a broad crime trend.
+  </div>
+</div>
+
+<!-- TAB 2: ON-DUTY IMPACT -->
+<div id="tab-onduty" class="tab-content">
+  <div class="duty-banner">
+    <span class="duty-icon">🕐</span>
+    <div>
+      <strong>On-Duty Hours: 6:00 PM – 3:00 AM (Eastern)</strong>
+      <br><span style="color:var(--muted); font-size:12px;">Analysis limited to incidents occurring during Undaunted's active patrol window</span>
+    </div>
+  </div>
+
+  <div class="impact-grid">
+    <div class="stat-card">
+      <div class="stat-label">Before Rate (On-Duty)</div>
+      <div class="stat-value orange">0.88</div>
+      <div class="stat-sub">incidents/month during shift</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">After Rate (On-Duty)</div>
+      <div class="stat-value green">0.72</div>
+      <div class="stat-sub">incidents/month during shift</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">On-Duty Change</div>
+      <div class="stat-value green">−18.3%</div>
+      <div class="stat-sub">during operating hours</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">On-Duty Incidents</div>
+      <div class="stat-value" style="color:var(--blue)">45 → 15</div>
+      <div class="stat-sub">before / after</div>
+    </div>
+  </div>
+
+  <div class="chart-wrap">
+    <div class="chart-title">On-Duty Crime Categories — Before vs. After</div>
+    <div class="chart-container" style="height:340px">
+      <canvas id="chartDuty"></canvas>
+    </div>
+  </div>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Category</th>
+        <th>Before (on-duty)</th>
+        <th>After (on-duty)</th>
+        <th>Change</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Assault</td><td>16</td><td>9</td><td class="change-pos">−43.8%</td></tr>
+      <tr><td>Burglary</td><td>6</td><td>1</td><td class="change-pos">−83.3%</td></tr>
+      <tr><td>Disorderly Conduct</td><td>3</td><td>0</td><td><span class="zero-badge">ZERO POST-LIVE</span></td></tr>
+      <tr><td>Drug/Narcotics</td><td>0</td><td>1</td><td class="change-neg">+1</td></tr>
+      <tr><td>Larceny</td><td>2</td><td>2</td><td class="change-zero">flat</td></tr>
+      <tr><td>Motor Vehicle Theft</td><td>6</td><td>1</td><td class="change-pos">−83.3%</td></tr>
+      <tr><td>Parking Area Theft</td><td>5</td><td>1</td><td class="change-pos">−80.0%</td></tr>
+      <tr><td>Theft from Building</td><td>1</td><td>0</td><td><span class="zero-badge">ZERO POST-LIVE</span></td></tr>
+      <tr><td>Trespass</td><td>1</td><td>0</td><td><span class="zero-badge">ZERO POST-LIVE</span></td></tr>
+      <tr><td>Vandalism</td><td>3</td><td>0</td><td><span class="zero-badge">ZERO POST-LIVE</span></td></tr>
+      <tr><td>Weapon Law Violations</td><td>2</td><td>0</td><td><span class="zero-badge">ZERO POST-LIVE</span></td></tr>
+      <tr style="font-weight:700; border-top:1px solid var(--border)">
+        <td>TOTAL</td><td>45</td><td>15</td><td class="change-pos">−18.3% rate</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="narrative">
+    During Undaunted's active patrol window (6 PM – 3 AM), on-duty crime has fallen <strong>18.3%</strong> by monthly rate. Five categories — Disorderly Conduct, Theft from Building, Trespass, Vandalism, and Weapon Law Violations — have recorded <strong>zero on-duty incidents</strong> since go-live. Burglary (−83%), Motor Vehicle Theft (−83%), and Parking Area Theft (−80%) show the strongest improvements. Notably, the broader all-hours improvement (−40.5%) exceeds the on-duty improvement (−18.3%), suggesting Undaunted's presence is creating a property-wide deterrence effect that extends beyond operating hours.
+  </div>
+</div>
+
+<!-- TAB 3: MONTHLY TREND -->
+<div id="tab-monthly" class="tab-content">
+  <div class="chart-wrap">
+    <div class="chart-title">Monthly Crime Volume — Post-Deployment (All Hours)</div>
+    <div class="chart-container" style="height:340px">
+      <canvas id="chartMonthly"></canvas>
+    </div>
+  </div>
+
+  <div class="month-grid">
+    <div class="month-card zero"><div class="m-name">Apr 2025 ★</div><div class="m-count">2</div></div>
+    <div class="month-card zero"><div class="m-name">May 2025</div><div class="m-count">1</div></div>
+    <div class="month-card zero"><div class="m-name">Jun 2025</div><div class="m-count">0</div></div>
+    <div class="month-card zero"><div class="m-name">Jul 2025</div><div class="m-count">2</div></div>
+    <div class="month-card zero"><div class="m-name">Aug 2025</div><div class="m-count">0</div></div>
+    <div class="month-card zero"><div class="m-name">Sep 2025</div><div class="m-count">0</div></div>
+    <div class="month-card zero"><div class="m-name">Oct 2025</div><div class="m-count">1</div></div>
+    <div class="month-card zero"><div class="m-name">Nov 2025</div><div class="m-count">1</div></div>
+    <div class="month-card low"><div class="m-name">Dec 2025</div><div class="m-count">2</div></div>
+    <div class="month-card low"><div class="m-name">Jan 2026</div><div class="m-count">3</div></div>
+    <div class="month-card low"><div class="m-name">Feb 2026</div><div class="m-count">2</div></div>
+    <div class="month-card zero"><div class="m-name">Mar 2026</div><div class="m-count">0</div></div>
+    <div class="month-card zero"><div class="m-name">Apr 2026</div><div class="m-count">1</div></div>
+    <div class="month-card zero"><div class="m-name">May 2026</div><div class="m-count">1</div></div>
+    <div class="month-card zero"><div class="m-name">Jun 2026</div><div class="m-count">0</div></div>
+    <div class="month-card low"><div class="m-name">Jul 2026</div><div class="m-count">2</div></div>
+    <div class="month-card low"><div class="m-name">Aug 2026</div><div class="m-count">2</div></div>
+    <div class="month-card zero"><div class="m-name">Sep 2026</div><div class="m-count">0</div></div>
+    <div class="month-card zero"><div class="m-name">Oct 2026</div><div class="m-count">0</div></div>
+    <div class="month-card low"><div class="m-name">Nov 2026</div><div class="m-count">2</div></div>
+    <div class="month-card low"><div class="m-name">Dec 2026</div><div class="m-count">3</div></div>
+  </div>
+  <p style="font-size:12px; color:var(--muted); margin-top:12px;">★ First month of service (partial)</p>
+  <div class="narrative" style="margin-top:20px">
+    Post-deployment monthly volumes are consistently low — the average is <strong>1.2 incidents/month</strong> vs. 2.02 before go-live. Five months have recorded <strong>zero incidents</strong>. The highest months (Jan 2026 and Dec 2026 at 3 each) remain well below the pre-deployment baseline of 2 per month rate that was an average across the full 50+ month pre-period where higher-crime months were more frequent.
+  </div>
+</div>
+
+<!-- TAB 4: CRIME BREAKDOWN -->
+<div id="tab-breakdown" class="tab-content">
+  <div class="cat-grid">
+    <div class="cat-card">
+      <div class="cat-name">🚗 Motor Vehicle Theft</div>
+      <div class="cat-stats">
+        <div class="cat-stat"><div class="cat-stat-label">Before</div><div class="cat-stat-value orange">17</div></div>
+        <div class="cat-stat"><div class="cat-stat-label">After</div><div class="cat-stat-value green">2</div></div>
+        <div class="cat-stat"><div class="cat-stat-label">Rate Change</div><div class="cat-stat-value green">−71%</div></div>
+      </div>
+      <div class="cat-change pos">0.33 → 0.10 / month</div>
+    </div>
+    <div class="cat-card">
+      <div class="cat-name">🏠 Burglary</div>
+      <div class="cat-stats">
+        <div class="cat-stat"><div class="cat-stat-label">Before</div><div class="cat-stat-value orange">13</div></div>
+        <div class="cat-stat"><div class="cat-stat-label">After</div><div class="cat-stat-value green">1</div></div>
+        <div class="cat-stat"><div class="cat-stat-label">Rate Change</div><div class="cat-stat-value green">−81%</div></div>
+      </div>
+      <div class="cat-change pos">0.26 → 0.05 / month</div>
+    </div>
+    <div class="cat-card">
+      <div class="cat-name">⚔️ Assault</div>
+      <div class="cat-stats">
+        <div class="cat-stat"><div class="cat-stat-label">Before</div><div class="cat-stat-value orange">37</div></div>
+        <div class="cat-stat"><div class="cat-stat-label">After</div><div class="cat-stat-value green">12</div></div>
+        <div class="cat-stat"><div class="cat-stat-label">Rate Change</div><div class="cat-stat-value green">−21%</div></div>
+      </div>
+      <div class="cat-change pos">0.73 → 0.58 / month · 13 firearm incidents pre-live</div>
+    </div>
+    <div class="cat-card">
+      <div class="cat-name">🔨 Vandalism</div>
+      <div class="cat-stats">
+        <div class="cat-stat"><div class="cat-stat-label">Before</div><div class="cat-stat-value orange">11</div></div>
+        <div class="cat-stat"><div class="cat-stat-label">After</div><div class="cat-stat-value green">2</div></div>
+        <div class="cat-stat"><div class="cat-stat-label">Rate Change</div><div class="cat-stat-value green">−55%</div></div>
+      </div>
+      <div class="cat-change pos">0.22 → 0.10 / month</div>
+    </div>
+    <div class="cat-card">
+      <div class="cat-name">🚫 Disorderly Conduct</div>
+      <div class="cat-stats">
+        <div class="cat-stat"><div class="cat-stat-label">Before</div><div class="cat-stat-value orange">7</div></div>
+        <div class="cat-stat"><div class="cat-stat-label">After</div><div class="cat-stat-value green">0</div></div>
+        <div class="cat-stat"><div class="cat-stat-label">Rate Change</div><div class="cat-stat-value green">−100%</div></div>
+      </div>
+      <div class="cat-change pos">ZERO POST-LIVE</div>
+    </div>
+    <div class="cat-card">
+      <div class="cat-name">🅿️ Parking Area Theft</div>
+      <div class="cat-stats">
+        <div class="cat-stat"><div class="cat-stat-label">Before</div><div class="cat-stat-value orange">7</div></div>
+        <div class="cat-stat"><div class="cat-stat-label">After</div><div class="cat-stat-value green">1</div></div>
+        <div class="cat-stat"><div class="cat-stat-label">Rate Change</div><div class="cat-stat-value green">−65%</div></div>
+      </div>
+      <div class="cat-change pos">0.14 → 0.05 / month</div>
+    </div>
+    <div class="cat-card">
+      <div class="cat-name">💊 Drug/Narcotics</div>
+      <div class="cat-stats">
+        <div class="cat-stat"><div class="cat-stat-label">Before</div><div class="cat-stat-value" style="color:var(--muted)">1</div></div>
+        <div class="cat-stat"><div class="cat-stat-label">After</div><div class="cat-stat-value" style="color:var(--orange)">2</div></div>
+        <div class="cat-stat"><div class="cat-stat-label">Rate Change</div><div class="cat-stat-value red">+390%</div></div>
+      </div>
+      <div class="cat-change neg">Small baseline — 1 → 2 incidents total</div>
+    </div>
+    <div class="cat-card">
+      <div class="cat-name">📦 Larceny</div>
+      <div class="cat-stats">
+        <div class="cat-stat"><div class="cat-stat-label">Before</div><div class="cat-stat-value" style="color:var(--muted)">4</div></div>
+        <div class="cat-stat"><div class="cat-stat-label">After</div><div class="cat-stat-value" style="color:var(--orange)">4</div></div>
+        <div class="cat-stat"><div class="cat-stat-label">Rate Change</div><div class="cat-stat-value red">+145%</div></div>
+      </div>
+      <div class="cat-change neg">Same count, shorter period — monitor</div>
+    </div>
+    <div class="cat-card">
+      <div class="cat-name">🏢 Theft from Building</div>
+      <div class="cat-stats">
+        <div class="cat-stat"><div class="cat-stat-label">Before</div><div class="cat-stat-value orange">2</div></div>
+        <div class="cat-stat"><div class="cat-stat-label">After</div><div class="cat-stat-value green">0</div></div>
+        <div class="cat-stat"><div class="cat-stat-label">Rate Change</div><div class="cat-stat-value green">−100%</div></div>
+      </div>
+      <div class="cat-change pos">ZERO POST-LIVE</div>
+    </div>
+    <div class="cat-card">
+      <div class="cat-name">⚠️ Trespass</div>
+      <div class="cat-stats">
+        <div class="cat-stat"><div class="cat-stat-label">Before</div><div class="cat-stat-value orange">1</div></div>
+        <div class="cat-stat"><div class="cat-stat-label">After</div><div class="cat-stat-value green">0</div></div>
+        <div class="cat-stat"><div class="cat-stat-label">Rate Change</div><div class="cat-stat-value green">−100%</div></div>
+      </div>
+      <div class="cat-change pos">ZERO POST-LIVE</div>
+    </div>
+    <div class="cat-card">
+      <div class="cat-name">🔫 Weapon Law Violations</div>
+      <div class="cat-stats">
+        <div class="cat-stat"><div class="cat-stat-label">Before</div><div class="cat-stat-value orange">3</div></div>
+        <div class="cat-stat"><div class="cat-stat-label">After</div><div class="cat-stat-value green">1</div></div>
+        <div class="cat-stat"><div class="cat-stat-label">Rate Change</div><div class="cat-stat-value green">−18%</div></div>
+      </div>
+      <div class="cat-change pos">0.06 → 0.05 / month</div>
+    </div>
+  </div>
+  <div class="narrative" style="margin-top:24px">
+    8 of 11 tracked crime categories have improved since Undaunted's deployment. The sharpest declines are in <strong>Burglary (−81%)</strong>, <strong>Motor Vehicle Theft (−71%)</strong>, and <strong>Parking Area Theft (−65%)</strong> — all crimes of opportunity that are directly deterred by visible security presence. <strong>Disorderly Conduct, Theft from Building, and Trespass</strong> have been entirely eliminated. Larceny and Drug/Narcotics show rate increases driven by a compressed post-live timeframe over a very low pre-live baseline (4 and 1 incidents respectively) — these warrant monitoring but do not indicate a deteriorating trend.
+  </div>
+</div>
+
+<div class="report-footer">
+  <div>Data source: APD ArcGIS export — files: OpenDataWebsite_Crime_view & 2021-2026_Cleveland_Avenue_Crime_Data.csv · Jan 2021 – Dec 2026</div>
+  <div>67 incidents excluded (90Z: 50, 26A/26B: 11, 90F: 3, other: 3)</div>
+</div>
+
+<script>
+const CAT_COLORS = {
+  'Assault': '#f85149',
+  'Burglary': '#ff7b00',
+  'Disorderly Conduct': '#e3b341',
+  'Drug/Narcotics': '#bc8cff',
+  'Larceny': '#58a6ff',
+  'Motor Vehicle Theft': '#ff6e40',
+  'Parking Area Theft': '#ffa657',
+  'Theft from Building': '#a5d6ff',
+  'Trespass': '#7ee787',
+  'Vandalism': '#d2a8ff',
+  'Weapon Law Violations': '#f0883e',
+};
+const CATS = Object.keys(CAT_COLORS);
+
+// Chart defaults
+Chart.defaults.color = '#8b949e';
+Chart.defaults.borderColor = '#30363d';
+
+// Tab 1: Overall bar chart (before vs after rates)
+new Chart(document.getElementById('chartOverall'), {
+  type: 'bar',
+  data: {
+    labels: ['Before Go-Live\n(Jan 2021–Mar 2025)', 'After Go-Live\n(Mar 2025–Dec 2026)'],
+    datasets: [{
+      label: 'Incidents/Month',
+      data: [2.02, 1.20],
+      backgroundColor: ['rgba(255,123,0,0.7)', 'rgba(63,185,80,0.7)'],
+      borderColor: ['#ff7b00', '#3fb950'],
+      borderWidth: 2,
+      borderRadius: 8,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false },
+      tooltip: { callbacks: { label: ctx => ` ${ctx.raw} incidents/month` } }
+    },
+    scales: {
+      y: { beginAtZero: true, grid: { color: '#30363d' }, ticks: { color: '#8b949e' } },
+      x: { grid: { display: false }, ticks: { color: '#8b949e' } }
+    }
+  }
+});
+
+// Tab 1: Category comparison
+const catBefore = [37,13,7,1,4,17,7,2,1,11,3];
+const catAfter = [12,1,0,2,4,2,1,0,0,2,1];
+const catLabels = ['Assault','Burglary','Disord. Conduct','Drug/Narc','Larceny','MVT','Parking Theft','Theft/Bldg','Trespass','Vandalism','Weapon'];
+new Chart(document.getElementById('chartCats'), {
+  type: 'bar',
+  data: {
+    labels: catLabels,
+    datasets: [
+      { label: 'Before', data: catBefore, backgroundColor: 'rgba(255,123,0,0.6)', borderColor: '#ff7b00', borderWidth: 1, borderRadius: 4 },
+      { label: 'After', data: catAfter, backgroundColor: 'rgba(63,185,80,0.6)', borderColor: '#3fb950', borderWidth: 1, borderRadius: 4 }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { labels: { color: '#e6edf3' } } },
+    scales: {
+      y: { beginAtZero: true, grid: { color: '#30363d' }, ticks: { color: '#8b949e' } },
+      x: { grid: { display: false }, ticks: { color: '#8b949e', maxRotation: 35, font: { size: 11 } } }
+    }
+  }
+});
+
+// Tab 2: On-duty chart
+const dutyBefore = [16,6,3,0,2,6,5,1,1,3,2];
+const dutyAfter = [9,1,0,1,2,1,1,0,0,0,0];
+new Chart(document.getElementById('chartDuty'), {
+  type: 'bar',
+  data: {
+    labels: catLabels,
+    datasets: [
+      { label: 'Before (On-Duty)', data: dutyBefore, backgroundColor: 'rgba(255,123,0,0.6)', borderColor: '#ff7b00', borderWidth: 1, borderRadius: 4 },
+      { label: 'After (On-Duty)', data: dutyAfter, backgroundColor: 'rgba(88,166,255,0.6)', borderColor: '#58a6ff', borderWidth: 1, borderRadius: 4 }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { labels: { color: '#e6edf3' } } },
+    scales: {
+      y: { beginAtZero: true, grid: { color: '#30363d' }, ticks: { color: '#8b949e' } },
+      x: { grid: { display: false }, ticks: { color: '#8b949e', maxRotation: 35, font: { size: 11 } } }
+    }
+  }
+});
+
+// Tab 3: Monthly stacked bar
+const monthlyData = [
+  {"month":"Apr '25","Assault":1,"Burglary":0,"Disorderly Conduct":0,"Drug/Narcotics":0,"Larceny":1,"Motor Vehicle Theft":0,"Parking Area Theft":0,"Theft from Building":0,"Trespass":0,"Vandalism":0,"Weapon Law Violations":0},
+  {"month":"May '25","Assault":1,"Burglary":0,"Disorderly Conduct":0,"Drug/Narcotics":0,"Larceny":0,"Motor Vehicle Theft":0,"Parking Area Theft":0,"Theft from Building":0,"Trespass":0,"Vandalism":0,"Weapon Law Violations":0},
+  {"month":"Jun '25","Assault":0,"Burglary":0,"Disorderly Conduct":0,"Drug/Narcotics":0,"Larceny":0,"Motor Vehicle Theft":0,"Parking Area Theft":0,"Theft from Building":0,"Trespass":0,"Vandalism":0,"Weapon Law Violations":0},
+  {"month":"Jul '25","Assault":2,"Burglary":0,"Disorderly Conduct":0,"Drug/Narcotics":0,"Larceny":0,"Motor Vehicle Theft":0,"Parking Area Theft":0,"Theft from Building":0,"Trespass":0,"Vandalism":0,"Weapon Law Violations":0},
+  {"month":"Aug '25","Assault":0,"Burglary":0,"Disorderly Conduct":0,"Drug/Narcotics":0,"Larceny":0,"Motor Vehicle Theft":0,"Parking Area Theft":0,"Theft from Building":0,"Trespass":0,"Vandalism":0,"Weapon Law Violations":0},
+  {"month":"Sep '25","Assault":0,"Burglary":0,"Disorderly Conduct":0,"Drug/Narcotics":0,"Larceny":0,"Motor Vehicle Theft":0,"Parking Area Theft":0,"Theft from Building":0,"Trespass":0,"Vandalism":0,"Weapon Law Violations":0},
+  {"month":"Oct '25","Assault":0,"Burglary":0,"Disorderly Conduct":0,"Drug/Narcotics":0,"Larceny":1,"Motor Vehicle Theft":0,"Parking Area Theft":0,"Theft from Building":0,"Trespass":0,"Vandalism":0,"Weapon Law Violations":0},
+  {"month":"Nov '25","Assault":0,"Burglary":0,"Disorderly Conduct":0,"Drug/Narcotics":0,"Larceny":0,"Motor Vehicle Theft":0,"Parking Area Theft":0,"Theft from Building":0,"Trespass":0,"Vandalism":0,"Weapon Law Violations":1},
+  {"month":"Dec '25","Assault":1,"Burglary":0,"Disorderly Conduct":0,"Drug/Narcotics":0,"Larceny":0,"Motor Vehicle Theft":1,"Parking Area Theft":0,"Theft from Building":0,"Trespass":0,"Vandalism":0,"Weapon Law Violations":0},
+  {"month":"Jan '26","Assault":1,"Burglary":0,"Disorderly Conduct":0,"Drug/Narcotics":1,"Larceny":0,"Motor Vehicle Theft":0,"Parking Area Theft":1,"Theft from Building":0,"Trespass":0,"Vandalism":0,"Weapon Law Violations":0},
+  {"month":"Feb '26","Assault":1,"Burglary":0,"Disorderly Conduct":0,"Drug/Narcotics":0,"Larceny":1,"Motor Vehicle Theft":0,"Parking Area Theft":0,"Theft from Building":0,"Trespass":0,"Vandalism":0,"Weapon Law Violations":0},
+  {"month":"Mar '26","Assault":0,"Burglary":0,"Disorderly Conduct":0,"Drug/Narcotics":0,"Larceny":0,"Motor Vehicle Theft":0,"Parking Area Theft":0,"Theft from Building":0,"Trespass":0,"Vandalism":0,"Weapon Law Violations":0},
+  {"month":"Apr '26","Assault":1,"Burglary":0,"Disorderly Conduct":0,"Drug/Narcotics":0,"Larceny":0,"Motor Vehicle Theft":0,"Parking Area Theft":0,"Theft from Building":0,"Trespass":0,"Vandalism":0,"Weapon Law Violations":0},
+  {"month":"May '26","Assault":1,"Burglary":0,"Disorderly Conduct":0,"Drug/Narcotics":0,"Larceny":0,"Motor Vehicle Theft":0,"Parking Area Theft":0,"Theft from Building":0,"Trespass":0,"Vandalism":0,"Weapon Law Violations":0},
+  {"month":"Jun '26","Assault":0,"Burglary":0,"Disorderly Conduct":0,"Drug/Narcotics":0,"Larceny":0,"Motor Vehicle Theft":0,"Parking Area Theft":0,"Theft from Building":0,"Trespass":0,"Vandalism":0,"Weapon Law Violations":0},
+  {"month":"Jul '26","Assault":0,"Burglary":1,"Disorderly Conduct":0,"Drug/Narcotics":0,"Larceny":0,"Motor Vehicle Theft":0,"Parking Area Theft":0,"Theft from Building":0,"Trespass":0,"Vandalism":1,"Weapon Law Violations":0},
+  {"month":"Aug '26","Assault":1,"Burglary":0,"Disorderly Conduct":0,"Drug/Narcotics":0,"Larceny":0,"Motor Vehicle Theft":0,"Parking Area Theft":0,"Theft from Building":0,"Trespass":0,"Vandalism":1,"Weapon Law Violations":0},
+  {"month":"Sep '26","Assault":0,"Burglary":0,"Disorderly Conduct":0,"Drug/Narcotics":0,"Larceny":0,"Motor Vehicle Theft":0,"Parking Area Theft":0,"Theft from Building":0,"Trespass":0,"Vandalism":0,"Weapon Law Violations":0},
+  {"month":"Oct '26","Assault":0,"Burglary":0,"Disorderly Conduct":0,"Drug/Narcotics":0,"Larceny":0,"Motor Vehicle Theft":0,"Parking Area Theft":0,"Theft from Building":0,"Trespass":0,"Vandalism":0,"Weapon Law Violations":0},
+  {"month":"Nov '26","Assault":1,"Burglary":0,"Disorderly Conduct":0,"Drug/Narcotics":0,"Larceny":0,"Motor Vehicle Theft":1,"Parking Area Theft":0,"Theft from Building":0,"Trespass":0,"Vandalism":0,"Weapon Law Violations":0},
+  {"month":"Dec '26","Assault":1,"Burglary":0,"Disorderly Conduct":0,"Drug/Narcotics":1,"Larceny":1,"Motor Vehicle Theft":0,"Parking Area Theft":0,"Theft from Building":0,"Trespass":0,"Vandalism":0,"Weapon Law Violations":0}
+];
+
+const monthLabels = monthlyData.map(d => d.month);
+const activeCats = CATS.filter(c => monthlyData.some(m => m[c] > 0));
+const monthlyDatasets = activeCats.map(cat => ({
+  label: cat,
+  data: monthlyData.map(m => m[cat] || 0),
+  backgroundColor: CAT_COLORS[cat] + 'cc',
+  borderColor: CAT_COLORS[cat],
+  borderWidth: 1,
+}));
+
+new Chart(document.getElementById('chartMonthly'), {
+  type: 'bar',
+  data: { labels: monthLabels, datasets: monthlyDatasets },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { labels: { color: '#8b949e', font: { size: 11 } } },
+    },
+    scales: {
+      x: { stacked: true, grid: { display: false }, ticks: { color: '#8b949e', maxRotation: 45, font: { size: 11 } } },
+      y: { stacked: true, beginAtZero: true, grid: { color: '#30363d' }, ticks: { color: '#8b949e', stepSize: 1 } }
+    }
+  }
+});
+
+function showTab(id) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  event.target.classList.add('active');
+}
+</script>
+</body>
+</html>

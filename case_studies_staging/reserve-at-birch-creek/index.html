@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reserve at Birch Creek — Crime Intelligence Report</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2333;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #f85149;
+    --accent2: #ff7b00;
+    --accent3: #3fb950;
+    --accent4: #58a6ff;
+    --accent5: #bc8cff;
+    --accent6: #ffa657;
+    --firearm: #f85149;
+    --violent: #ff7b00;
+    --theft: #ffd700;
+    --mvt: #3fb950;
+    --resburgl: #58a6ff;
+    --other: #8b949e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .report-header {
+    background: linear-gradient(135deg, #0d1117 0%, #1a0a0a 50%, #0d1117 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 48px 40px 36px;
+    position: relative;
+    overflow: hidden;
+  }
+  .report-header::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 300px; height: 300px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(248,81,73,0.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .header-eyebrow { font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+  .header-title { font-family: 'SF Pro Display', -apple-system, 'Segoe UI', sans-serif; font-size: 32px; font-weight: 700; letter-spacing: -0.03em; color: var(--text); line-height: 1.2; margin-bottom: 6px; }
+  .header-subtitle { font-family: 'SF Pro Display', -apple-system, sans-serif; font-size: 14px; color: var(--muted); margin-bottom: 24px; }
+  .header-stats { display: flex; gap: 32px; flex-wrap: wrap; }
+  .stat-pill { display: flex; flex-direction: column; }
+  .stat-pill .num { font-size: 28px; font-weight: 700; font-family: 'SF Pro Display', sans-serif; line-height: 1; color: var(--text); }
+  .stat-pill .num.red { color: var(--accent); }
+  .stat-pill .num.orange { color: var(--accent2); }
+  .stat-pill .lbl { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-top: 2px; }
+  .nav-tabs { display: flex; gap: 0; padding: 0 40px; background: var(--surface); border-bottom: 1px solid var(--border); overflow-x: auto; }
+  .nav-tab { padding: 14px 20px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.15s; white-space: nowrap; background: none; border-top: none; border-left: none; border-right: none; font-family: inherit; }
+  .nav-tab:hover { color: var(--text); }
+  .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .section { display: none; padding: 36px 40px; }
+  .section.active { display: block; }
+  .section-title { font-family: 'SF Pro Display', sans-serif; font-size: 18px; font-weight: 600; margin-bottom: 4px; }
+  .section-desc { font-size: 11px; color: var(--muted); margin-bottom: 28px; letter-spacing: 0.03em; }
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-bottom: 32px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 16px; }
+  .card .card-label { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .card .card-num { font-size: 26px; font-weight: 700; font-family: 'SF Pro Display', sans-serif; }
+  .card .card-sub { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .card.firearm  { border-top: 3px solid var(--firearm); }
+  .card.violent  { border-top: 3px solid var(--violent); }
+  .card.theft    { border-top: 3px solid var(--theft); }
+  .card.mvt      { border-top: 3px solid var(--mvt); }
+  .card.resburgl { border-top: 3px solid var(--resburgl); }
+  .chart-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 24px; margin-bottom: 24px; }
+  .chart-wrap h3 { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 20px; }
+  .chart-canvas-wrap { position: relative; height: 320px; }
+  .chart-canvas-wrap.tall { height: 400px; }
+  .heatmap-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 24px; margin-bottom: 24px; }
+  .heatmap-wrap h3 { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .heatmap-subtitle { font-size: 11px; color: var(--muted); margin-bottom: 20px; }
+  .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; align-items: center; }
+  .filter-bar span { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
+  .filter-btn { padding: 4px 12px; border-radius: 20px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 11px; cursor: pointer; font-family: inherit; transition: all 0.15s; }
+  .filter-btn:hover { border-color: #484f58; color: var(--text); }
+  .filter-btn.active { background: var(--surface2); color: var(--text); border-color: #484f58; }
+  .filter-btn.fb-firearm.active  { border-color: var(--firearm); color: var(--firearm); }
+  .filter-btn.fb-violent.active  { border-color: var(--violent); color: var(--violent); }
+  .filter-btn.fb-theft.active    { border-color: var(--theft);   color: var(--theft); }
+  .filter-btn.fb-mvt.active      { border-color: var(--mvt);     color: var(--mvt); }
+  .filter-btn.fb-resburgl.active { border-color: var(--resburgl);color: var(--resburgl); }
+  .heatmap-table-wrap { overflow-x: auto; }
+  .heatmap-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .heatmap-table th { text-align: left; padding: 8px 10px; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--border); white-space: nowrap; }
+  .heatmap-table td { padding: 8px 10px; border-bottom: 1px solid #21262d; white-space: nowrap; cursor: pointer; }
+  .heatmap-table tr:hover td { background: var(--surface2); }
+  .heatmap-table .addr-col { min-width: 200px; }
+  .heat-cell { display: inline-block; min-width: 36px; padding: 3px 8px; border-radius: 4px; text-align: center; font-weight: 600; font-size: 12px; }
+  .heat-dash { color: var(--border); font-size: 14px; }
+  .addr-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .addr-card { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 16px; cursor: pointer; transition: border-color 0.15s; }
+  .addr-card:hover { border-color: #484f58; }
+  .addr-card.active { border-color: var(--accent); }
+  .addr-card-name { font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 10px; letter-spacing: 0.02em; }
+  .addr-mini-bars { display: flex; flex-direction: column; gap: 4px; }
+  .addr-bar-row { display: flex; align-items: center; gap: 8px; font-size: 10px; }
+  .addr-bar-label { width: 56px; color: var(--muted); text-align: right; flex-shrink: 0; }
+  .addr-bar-track { flex: 1; height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+  .addr-bar-fill { height: 100%; border-radius: 3px; }
+  .addr-bar-val { width: 24px; text-align: right; color: var(--muted); flex-shrink: 0; }
+  .addr-detail { background: var(--surface); border: 1px solid var(--accent); border-radius: 6px; padding: 24px; margin-top: 8px; }
+  .addr-detail h4 { font-size: 13px; color: var(--text); margin-bottom: 16px; letter-spacing: 0.03em; }
+  .year-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+  .year-table th { text-align: left; padding: 8px 12px; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--border); }
+  .year-table td { padding: 8px 12px; border-bottom: 1px solid #21262d; color: var(--text); }
+  .year-table tr:last-child td { border-bottom: none; }
+  .year-table .partial { color: var(--muted); font-size: 10px; }
+  .note { font-size: 11px; color: var(--muted); background: var(--surface2); border-left: 3px solid var(--border); padding: 10px 16px; border-radius: 0 4px 4px 0; margin-top: 16px; }
+  .divider { border: none; border-top: 1px solid var(--border); margin: 32px 0; }
+  @media (max-width: 600px) {
+    .report-header { padding: 24px 20px; }
+    .section { padding: 24px 20px; }
+    .nav-tabs { padding: 0 20px; }
+    .header-stats { gap: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<div style="background:#161b22;border-bottom:1px solid #30363d;padding:0 40px;height:48px;display:flex;align-items:center;justify-content:flex-end;font-family:'SF Mono','Fira Code',monospace;font-size:12px;">
+  <div style="display:flex;align-items:center;gap:8px;">
+    <div style="width:24px;height:24px;background:#f85149;border-radius:5px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;color:#fff;font-family:'SF Pro Display',sans-serif;">U</div>
+    <span style="color:#e6edf3;font-size:13px;font-weight:600;font-family:'SF Pro Display',sans-serif;letter-spacing:-0.01em;">Undaunted</span>
+  </div>
+</div>
+
+<!-- HEADER -->
+<div class="report-header">
+  <div class="header-eyebrow">Undaunted Security Intelligence · Atlanta, GA</div>
+  <div class="header-title">Reserve at Birch Creek<br>Crime Analysis Report</div>
+  <div class="header-subtitle">APD Incident Data · January 2021 – June 2026 · Zone 4 / Beat 412</div>
+  <div class="header-stats">
+    <div class="stat-pill"><span class="num">259</span><span class="lbl">Total Incidents</span></div>
+    <div class="stat-pill"><span class="num red">22</span><span class="lbl">Firearm Incidents</span></div>
+    <div class="stat-pill"><span class="num orange">87</span><span class="lbl">Violent Crimes</span></div>
+    <div class="stat-pill"><span class="num" style="color:var(--accent3)">26</span><span class="lbl">Motor Vehicle Thefts</span></div>
+    <div class="stat-pill"><span class="num" style="color:var(--accent4)">9</span><span class="lbl">Residential Burglaries</span></div>
+    <div class="stat-pill"><span class="num" style="color:var(--theft)">44</span><span class="lbl">Theft &amp; Burglary</span></div>
+    <div class="stat-pill"><span class="num">1</span><span class="lbl">Building Tracked</span></div>
+  </div>
+</div>
+
+<!-- NAV -->
+<div class="nav-tabs">
+  <button class="nav-tab active" onclick="switchTab('annual')">Annual Trends</button>
+  <button class="nav-tab" onclick="switchTab('monthly')">Monthly Averages</button>
+  <button class="nav-tab" onclick="switchTab('heatmap')">Building Heatmap</button>
+  <button class="nav-tab" onclick="switchTab('breakdown')">Crime Breakdown</button>
+</div>
+
+<!-- TAB 1: ANNUAL -->
+<div id="tab-annual" class="section active">
+  <div class="section-title">Annual Crime Trends — 2021 to 2026</div>
+  <div class="section-desc">Volume of each Undaunted-relevant crime category by year · 2026 is partial (Jan–Jun)</div>
+  <div class="card-grid">
+    <div class="card firearm"><div class="card-label">Firearm Incidents</div><div class="card-num" style="color:var(--firearm)">22</div><div class="card-sub">8.5% of all incidents</div></div>
+    <div class="card violent"><div class="card-label">Violent Crime</div><div class="card-num" style="color:var(--violent)">87</div><div class="card-sub">Assault, robbery, homicide</div></div>
+    <div class="card theft"><div class="card-label">Theft &amp; Burglary</div><div class="card-num" style="color:var(--theft)">44</div><div class="card-sub">Larceny, fraud, B&amp;E</div></div>
+    <div class="card mvt"><div class="card-label">Motor Vehicle Theft</div><div class="card-num" style="color:var(--mvt)">26</div><div class="card-sub">10.0% of all incidents</div></div>
+    <div class="card resburgl"><div class="card-label">Residential Burglary</div><div class="card-num" style="color:var(--resburgl)">9</div><div class="card-sub">Break-ins &amp; B&amp;E</div></div>
+  </div>
+  <div class="chart-wrap">
+    <h3>Grouped Bar — Annual Incidents by Category</h3>
+    <div class="chart-canvas-wrap"><canvas id="annualGrouped"></canvas></div>
+  </div>
+  <div class="chart-wrap">
+    <h3>Stacked Area — Cumulative Annual View</h3>
+    <div class="chart-canvas-wrap"><canvas id="annualStacked"></canvas></div>
+  </div>
+  <div class="chart-wrap" style="padding:16px 20px;">
+    <h3>Year-by-Year Summary</h3>
+    <div style="overflow-x:auto;">
+      <table class="year-table">
+        <thead>
+          <tr>
+            <th>Year</th><th style="color:var(--text)">Total</th>
+            <th style="color:var(--firearm)">Firearm</th><th style="color:var(--violent)">Violent</th>
+            <th style="color:var(--theft)">Theft</th><th style="color:var(--mvt)">MVT</th>
+            <th style="color:var(--resburgl)">Res. Burgl</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>2021</td><td>44</td><td>6</td><td>20</td><td>5</td><td>2</td><td>1</td></tr>
+          <tr><td>2022</td><td>38</td><td>3</td><td>13</td><td>4</td><td>5</td><td>1</td></tr>
+          <tr><td>2023</td><td>54</td><td>3</td><td>18</td><td>11</td><td>11</td><td>3</td></tr>
+          <tr><td>2024</td><td>64</td><td>6</td><td>19</td><td>8</td><td>3</td><td>1</td></tr>
+          <tr><td>2025</td><td>37</td><td>3</td><td>13</td><td>9</td><td>3</td><td>2</td></tr>
+          <tr><td>2026 <span class="partial">*partial</span></td><td>22</td><td>1</td><td>4</td><td>7</td><td>2</td><td>1</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">* 2026 data covers January–June only. 2024 was the peak year at 64 incidents — driven by elevated violent crime (19) alongside a return of firearm activity (6). Crime declined in 2025 but remains structurally elevated above 2021–2022 baseline.</p>
+  </div>
+</div>
+
+<!-- TAB 2: MONTHLY -->
+<div id="tab-monthly" class="section">
+  <div class="section-title">Monthly Average Trends</div>
+  <div class="section-desc">Average incidents per month across 6 years (2021–2026) · identifies seasonal patterns</div>
+  <div class="chart-wrap">
+    <h3>Line Chart — Avg Incidents / Month by Category</h3>
+    <div class="chart-canvas-wrap"><canvas id="monthlyLine"></canvas></div>
+  </div>
+  <div class="chart-wrap">
+    <h3>Radar — Monthly Distribution Shape</h3>
+    <div class="chart-canvas-wrap" style="height:380px;max-width:500px;margin:0 auto;"><canvas id="monthlyRadar"></canvas></div>
+  </div>
+  <div class="chart-wrap" style="padding:16px 20px;">
+    <h3>Monthly Averages Table</h3>
+    <div style="overflow-x:auto;">
+      <table class="year-table">
+        <thead>
+          <tr>
+            <th>Month</th>
+            <th style="color:var(--firearm)">Firearm</th><th style="color:var(--violent)">Violent</th>
+            <th style="color:var(--theft)">Theft</th><th style="color:var(--mvt)">MVT</th>
+            <th style="color:var(--resburgl)">Res. Burgl</th><th>Total Avg</th>
+          </tr>
+        </thead>
+        <tbody id="monthlyTableBody"></tbody>
+      </table>
+    </div>
+    <p class="note">Averages divide total monthly counts by 6 active years. July shows the highest violent crime and firearm concentration. March also spikes in violent incidents. November–December sees elevated theft and residential burglary.</p>
+  </div>
+</div>
+
+<!-- TAB 3: HEATMAP -->
+<div id="tab-heatmap" class="section">
+  <div class="section-title">Building-Level Crime Heatmap</div>
+  <div class="section-desc">1 building tracked · single-address property at 3901 Campbellton Rd SW · click card for year detail</div>
+  <div class="filter-bar">
+    <span>Filter:</span>
+    <button class="filter-btn all active" onclick="setHeatFilter('all', this)">All Crimes</button>
+    <button class="filter-btn fb-firearm" onclick="setHeatFilter('firearm', this)">🔫 Firearm</button>
+    <button class="filter-btn fb-violent" onclick="setHeatFilter('violent', this)">⚡ Violent</button>
+    <button class="filter-btn fb-theft" onclick="setHeatFilter('theft', this)">📦 Theft</button>
+    <button class="filter-btn fb-mvt" onclick="setHeatFilter('mvt', this)">🚗 MVT</button>
+    <button class="filter-btn fb-resburgl" onclick="setHeatFilter('resburgl', this)">🏠 Res. Burgl</button>
+  </div>
+  <div class="heatmap-wrap">
+    <h3>Crime Intensity by Building &amp; Category</h3>
+    <div class="heatmap-subtitle">Cell color = intensity relative to highest value in that column · darker = more incidents</div>
+    <div class="heatmap-table-wrap">
+      <table class="heatmap-table" id="heatmapTable">
+        <thead>
+          <tr>
+            <th class="addr-col">Building Address</th><th>Total</th>
+            <th>🔫 Firearm</th><th>⚡ Violent</th><th>📦 Theft</th><th>🚗 MVT</th><th>🏠 Res. Burgl</th>
+          </tr>
+        </thead>
+        <tbody id="heatmapBody"></tbody>
+      </table>
+    </div>
+  </div>
+  <hr class="divider">
+  <div class="section-title" style="font-size:14px;margin-bottom:4px;">Building Detail Card</div>
+  <div class="section-desc">Click to see year-by-year breakdown</div>
+  <div class="addr-cards" id="addrCards"></div>
+  <div id="addrDetail" class="addr-detail" style="display:none;"></div>
+</div>
+
+<!-- TAB 4: BREAKDOWN -->
+<div id="tab-breakdown" class="section">
+  <div class="section-title">Crime Type Deep Dive</div>
+  <div class="section-desc">Proportion and trend analysis by NIBRS offense category</div>
+  <div class="chart-wrap">
+    <h3>Donut — Overall Incident Distribution</h3>
+    <div class="chart-canvas-wrap" style="height:340px;"><canvas id="donutChart"></canvas></div>
+  </div>
+  <div class="chart-wrap">
+    <h3>Horizontal Bar — Top NIBRS Offense Types</h3>
+    <div class="chart-canvas-wrap tall"><canvas id="nibrsBar"></canvas></div>
+  </div>
+  <div class="chart-wrap">
+    <h3>Stacked Bar — Firearm vs Non-Firearm Violent Crime by Year</h3>
+    <div class="chart-canvas-wrap"><canvas id="firearmsChart"></canvas></div>
+  </div>
+  <p class="note" style="margin-top:0;">
+    <strong>Undaunted Impact Summary:</strong> Of 259 total incidents, Undaunted robots address an estimated 72%+ — deterring motor vehicle theft (26), assault &amp; violent crime (87), firearm incidents (22), theft &amp; burglary (44), and residential burglary (9). 3901 Campbellton Rd SW's crime profile — dominated by assault and aggravated assault — is precisely the high-visibility deterrence environment where Undaunted auto patrol robots have the greatest impact.
+  </p>
+</div>
+
+<script>
+const YEARS = [2021,2022,2023,2024,2025,2026];
+const MONTHS_LABELS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const NUM_YEARS = 6;
+
+const annualData = {
+  'Firearm Incidents':    [6,3,3,6,3,1],
+  'Violent Crime':        [20,13,18,19,13,4],
+  'Theft & Burglary':     [5,4,11,8,9,7],
+  'Motor Vehicle Theft':  [2,5,11,3,3,2],
+  'Residential Burglary': [1,1,3,1,2,1],
+};
+
+const monthlyTotals = {
+  'Firearm Incidents':    [2,1,2,2,3,2,6,2,0,2,0,0],
+  'Violent Crime':        [4,6,11,9,9,4,13,10,9,4,6,2],
+  'Theft & Burglary':     [5,2,8,1,6,0,5,4,2,0,8,3],
+  'Motor Vehicle Theft':  [2,3,1,0,6,2,2,2,1,2,3,2],
+  'Residential Burglary': [1,0,1,0,1,0,2,1,0,0,1,2],
+};
+
+const addrData = {
+  '3901 CAMPBELLTON RD SW': { total:259, firearm:22, violent:87, theft:44, mvt:26, resburgl:9, years:{2021:44,2022:38,2023:54,2024:64,2025:37,2026:22} },
+};
+
+const nibrsData = {
+  'Simple Assault':                               53,
+  'Motor Vehicle Theft':                          26,
+  'Aggravated Assault':                           25,
+  'Destruction/Damage/Vandalism':                 23,
+  'All Other Larceny':                            12,
+  'All Other Offenses':                           11,
+  'Drug/Narcotic Violations':                     10,
+  'Burglary/Breaking & Entering':                  9,
+  'Intimidation':                                  5,
+  'Theft From Motor Vehicle':                      5,
+  'Impersonation':                                 5,
+  'Weapon Law Violations':                         4,
+  'Credit Card/ATM Fraud':                         3,
+  'Theft of MV Parts or Accessories':              3,
+  'False Pretenses/Swindle':                       3,
+  'Murder & Nonneg. Manslaughter':                 2,
+};
+
+const CAT_COLORS = {
+  'Firearm Incidents':    '#f85149',
+  'Violent Crime':        '#ff7b00',
+  'Theft & Burglary':     '#ffd700',
+  'Motor Vehicle Theft':  '#3fb950',
+  'Residential Burglary': '#58a6ff',
+};
+
+Chart.defaults.color = '#8b949e';
+Chart.defaults.borderColor = '#30363d';
+Chart.defaults.font.family = "'SF Mono', 'Fira Code', monospace";
+Chart.defaults.font.size = 11;
+
+// Annual Grouped Bar
+new Chart(document.getElementById('annualGrouped').getContext('2d'), {
+  type: 'bar',
+  data: {
+    labels: YEARS.map(y=>y===2026?'2026*':String(y)),
+    datasets: Object.entries(annualData).map(([cat,vals])=>({
+      label:cat, data:vals,
+      backgroundColor:CAT_COLORS[cat]+'cc',
+      borderColor:CAT_COLORS[cat],
+      borderWidth:1, borderRadius:3,
+    }))
+  },
+  options: { responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{position:'top',labels:{padding:16,usePointStyle:true,pointStyle:'rectRounded'}}, tooltip:{mode:'index'} },
+    scales:{ x:{grid:{color:'#30363d44'}}, y:{grid:{color:'#30363d88'},beginAtZero:true,title:{display:true,text:'Incidents'}} }
+  }
+});
+
+// Stacked Area
+new Chart(document.getElementById('annualStacked').getContext('2d'), {
+  type: 'line',
+  data: {
+    labels: YEARS.map(y=>y===2026?'2026*':String(y)),
+    datasets: Object.entries(annualData).map(([cat,vals])=>({
+      label:cat, data:vals,
+      backgroundColor:CAT_COLORS[cat]+'55',
+      borderColor:CAT_COLORS[cat],
+      borderWidth:2, fill:true, tension:0.3,
+      pointRadius:4, pointHoverRadius:6,
+    }))
+  },
+  options: { responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{position:'top',labels:{padding:16,usePointStyle:true,pointStyle:'circle'}}, tooltip:{mode:'index'} },
+    scales:{ x:{grid:{color:'#30363d44'}}, y:{stacked:true,grid:{color:'#30363d88'},beginAtZero:true} }
+  }
+});
+
+// Monthly Line
+new Chart(document.getElementById('monthlyLine').getContext('2d'), {
+  type: 'line',
+  data: {
+    labels: MONTHS_LABELS,
+    datasets: Object.entries(monthlyTotals).map(([cat,vals])=>({
+      label:cat, data:vals.map(v=>+(v/NUM_YEARS).toFixed(2)),
+      borderColor:CAT_COLORS[cat], backgroundColor:CAT_COLORS[cat]+'33',
+      borderWidth:2, tension:0.35, pointRadius:4, pointHoverRadius:6, fill:false,
+    }))
+  },
+  options: { responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{position:'top',labels:{padding:16,usePointStyle:true,pointStyle:'circle'}}, tooltip:{mode:'index'} },
+    scales:{ x:{grid:{color:'#30363d44'}}, y:{grid:{color:'#30363d88'},beginAtZero:true,title:{display:true,text:'Avg Incidents / Year'}} }
+  }
+});
+
+// Radar
+const radarTotals = MONTHS_LABELS.map((_,i)=>Object.values(monthlyTotals).reduce((s,a)=>s+a[i],0));
+new Chart(document.getElementById('monthlyRadar').getContext('2d'), {
+  type: 'radar',
+  data: {
+    labels: MONTHS_LABELS,
+    datasets: [{ label:'Total Monthly Incidents', data:radarTotals,
+      backgroundColor:'rgba(248,81,73,0.15)', borderColor:'#f85149', borderWidth:2, pointBackgroundColor:'#f85149', pointRadius:4 }]
+  },
+  options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+    scales:{ r:{grid:{color:'#30363d'},pointLabels:{color:'#8b949e',font:{size:11}},ticks:{display:false},angleLines:{color:'#30363d'}} }
+  }
+});
+
+// Monthly Table
+(function(){
+  const tbody = document.getElementById('monthlyTableBody');
+  MONTHS_LABELS.forEach((m,i)=>{
+    const f=monthlyTotals['Firearm Incidents'][i], v=monthlyTotals['Violent Crime'][i],
+          t=monthlyTotals['Theft & Burglary'][i], mv=monthlyTotals['Motor Vehicle Theft'][i],
+          rb=monthlyTotals['Residential Burglary'][i], tot=f+v+t+mv+rb;
+    tbody.innerHTML+=`<tr>
+      <td>${m}</td>
+      <td style="color:var(--firearm)">${(f/NUM_YEARS).toFixed(1)}</td>
+      <td style="color:var(--violent)">${(v/NUM_YEARS).toFixed(1)}</td>
+      <td style="color:var(--theft)">${(t/NUM_YEARS).toFixed(1)}</td>
+      <td style="color:var(--mvt)">${(mv/NUM_YEARS).toFixed(1)}</td>
+      <td style="color:var(--resburgl)">${(rb/NUM_YEARS).toFixed(1)}</td>
+      <td>${(tot/NUM_YEARS).toFixed(1)}</td>
+    </tr>`;
+  });
+})();
+
+// Helpers
+function hexToRgb(hex){ return [parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)]; }
+function colorCell(val,maxVal,colorHex){
+  if(!val||val===0) return `<span class="heat-dash">—</span>`;
+  const intensity=val/maxVal, alpha=0.15+intensity*0.75;
+  const [r,g,b]=hexToRgb(colorHex), textColor=intensity>0.5?'#fff':colorHex;
+  return `<span class="heat-cell" style="background:rgba(${r},${g},${b},${alpha});color:${textColor}">${val}</span>`;
+}
+
+// Heatmap
+const FILTER_KEYS={all:'total',firearm:'firearm',violent:'violent',theft:'theft',mvt:'mvt',resburgl:'resburgl'};
+function buildHeatmap(filter){
+  const sortKey=FILTER_KEYS[filter]||'total';
+  const addrs=Object.keys(addrData).sort((a,b)=>addrData[b][sortKey]-addrData[a][sortKey]);
+  const maxT=Math.max(...addrs.map(a=>addrData[a].total));
+  const maxF=Math.max(...addrs.map(a=>addrData[a].firearm));
+  const maxV=Math.max(...addrs.map(a=>addrData[a].violent));
+  const maxTh=Math.max(...addrs.map(a=>addrData[a].theft));
+  const maxM=Math.max(...addrs.map(a=>addrData[a].mvt));
+  const maxR=Math.max(...addrs.map(a=>addrData[a].resburgl));
+  document.getElementById('heatmapBody').innerHTML=addrs.map(addr=>{
+    const d=addrData[addr];
+    return `<tr onclick="showAddrDetail('${addr}')">
+      <td style="color:var(--text);font-size:11px;">${addr}</td>
+      <td>${colorCell(d.total,maxT,'#e6edf3')}</td>
+      <td>${colorCell(d.firearm,maxF,'#f85149')}</td>
+      <td>${colorCell(d.violent,maxV,'#ff7b00')}</td>
+      <td>${colorCell(d.theft,maxTh,'#ffd700')}</td>
+      <td>${colorCell(d.mvt,maxM,'#3fb950')}</td>
+      <td>${colorCell(d.resburgl,maxR,'#58a6ff')}</td>
+    </tr>`;
+  }).join('');
+}
+buildHeatmap('all');
+function setHeatFilter(filter,btn){
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  buildHeatmap(filter);
+}
+
+// Addr Cards
+(function(){
+  const maxTotal=Math.max(...Object.values(addrData).map(d=>d.total));
+  const cats=[
+    {key:'firearm',label:'Firearm',color:'#f85149'},{key:'violent',label:'Violent',color:'#ff7b00'},
+    {key:'theft',label:'Theft',color:'#ffd700'},{key:'mvt',label:'MVT',color:'#3fb950'},
+    {key:'resburgl',label:'Res. B',color:'#58a6ff'},
+  ];
+  const maxes={};
+  cats.forEach(c=>maxes[c.key]=Math.max(...Object.values(addrData).map(d=>d[c.key]||0)));
+  document.getElementById('addrCards').innerHTML=Object.entries(addrData).map(([addr,d])=>{
+    const bars=cats.map(c=>{
+      const pct=maxes[c.key]>0?(d[c.key]/maxes[c.key]*100):0;
+      return `<div class="addr-bar-row"><span class="addr-bar-label">${c.label}</span><div class="addr-bar-track"><div class="addr-bar-fill" style="width:${pct}%;background:${c.color}"></div></div><span class="addr-bar-val">${d[c.key]}</span></div>`;
+    }).join('');
+    return `<div class="addr-card" id="card-${addr.replace(/\s+/g,'-')}" onclick="showAddrDetail('${addr}')">
+      <div class="addr-card-name">${addr}</div>
+      <div class="addr-mini-bars">${bars}</div>
+    </div>`;
+  }).join('');
+})();
+
+let addrDetailChart=null;
+function showAddrDetail(addr){
+  document.querySelectorAll('.addr-card').forEach(c=>c.classList.remove('active'));
+  const cardEl=document.getElementById('card-'+addr.replace(/\s+/g,'-'));
+  if(cardEl) cardEl.classList.add('active');
+  const d=addrData[addr];
+  const el=document.getElementById('addrDetail');
+  el.style.display='block';
+  el.innerHTML=`<h4>${addr} — Year-by-Year Breakdown</h4><div style="position:relative;height:260px"><canvas id="addrChart"></canvas></div>`;
+  if(addrDetailChart) addrDetailChart.destroy();
+  addrDetailChart=new Chart(document.getElementById('addrChart').getContext('2d'),{
+    type:'bar',
+    data:{labels:Object.keys(d.years).map(y=>y==2026?'2026*':y),datasets:[{label:'Total Incidents',data:Object.values(d.years),backgroundColor:'#f8514988',borderColor:'#f85149',borderWidth:1,borderRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:'#30363d44'}},y:{grid:{color:'#30363d88'},beginAtZero:true,title:{display:true,text:'Incidents'}}}}
+  });
+  el.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+// Donut
+const totalIncidents=259;
+const catTotals={'Violent Crime':87,'Theft & Burglary':44,'Motor Vehicle Theft':26,'Residential Burglary':9,'Firearm Incidents':22,'Other':71};
+new Chart(document.getElementById('donutChart').getContext('2d'),{
+  type:'doughnut',
+  data:{labels:Object.keys(catTotals),datasets:[{data:Object.values(catTotals),backgroundColor:['#ff7b00','#ffd700','#3fb950','#58a6ff','#f85149','#8b949e'],borderColor:'#0d1117',borderWidth:3,hoverOffset:8}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{padding:16,usePointStyle:true,pointStyle:'circle'}},tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${ctx.raw} (${(ctx.raw/totalIncidents*100).toFixed(1)}%)`}}}}
+});
+
+// NIBRS Bar
+const nibrsEntries=Object.entries(nibrsData).sort((a,b)=>b[1]-a[1]);
+new Chart(document.getElementById('nibrsBar').getContext('2d'),{
+  type:'bar',
+  data:{labels:nibrsEntries.map(e=>e[0]),datasets:[{label:'Incidents',data:nibrsEntries.map(e=>e[1]),backgroundColor:'#f8514966',borderColor:'#f85149',borderWidth:1,borderRadius:3}]},
+  options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{grid:{color:'#30363d88'},beginAtZero:true},y:{grid:{color:'#30363d22'},ticks:{font:{size:10}}}}}
+});
+
+// Firearms Chart
+const firearmsYearly=annualData['Firearm Incidents'];
+const nonFA=annualData['Violent Crime'].map((v,i)=>Math.max(0,v-firearmsYearly[i]));
+new Chart(document.getElementById('firearmsChart').getContext('2d'),{
+  type:'bar',
+  data:{labels:YEARS.map(y=>y===2026?'2026*':String(y)),datasets:[
+    {label:'Firearm-Involved Violent',data:firearmsYearly,backgroundColor:'#f8514988',borderColor:'#f85149',borderWidth:1,borderRadius:3},
+    {label:'Non-Firearm Violent',data:nonFA,backgroundColor:'#ff7b0066',borderColor:'#ff7b00',borderWidth:1,borderRadius:3},
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'top',labels:{padding:16,usePointStyle:true,pointStyle:'rectRounded'}},tooltip:{mode:'index'}},
+    scales:{x:{stacked:true,grid:{color:'#30363d44'}},y:{stacked:true,grid:{color:'#30363d88'},beginAtZero:true,title:{display:true,text:'Incidents'}}}}
+});
+
+// Tab switcher
+function switchTab(tab){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  event.target.classList.add('active');
+}
+</script>
+</body>
+</html>

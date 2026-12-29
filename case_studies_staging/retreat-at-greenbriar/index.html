@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Retreat at Greenbriar — Crime Intelligence Report</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0d1117; --surface: #161b22; --surface2: #1c2333;
+    --border: #30363d; --text: #e6edf3; --muted: #8b949e;
+    --accent: #f85149; --green: #3fb950; --blue: #58a6ff;
+    --orange: #ff7b00; --yellow: #ffd700;
+    --firearm: #f85149; --violent: #ff7b00; --theft: #ffd700;
+    --mvt: #3fb950; --resburgl: #58a6ff; --other: #8b949e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'SF Mono','Fira Code','Consolas',monospace; font-size: 13px; line-height: 1.6; }
+
+  .back-nav { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 40px; height: 48px; display: flex; align-items: center; justify-content: flex-end; font-size: 12px; }
+  .back-nav-logo { display: flex; align-items: center; gap: 8px; }
+  .back-nav-logo-mark { width: 24px; height: 24px; background: var(--accent); border-radius: 5px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; color: #fff; font-family: 'SF Pro Display',sans-serif; }
+  .back-nav-logo span { color: var(--text); font-size: 13px; font-weight: 600; font-family: 'SF Pro Display',sans-serif; letter-spacing: -0.01em; }
+
+  .report-header { background: linear-gradient(135deg, #0d1117 0%, #1a0a0a 50%, #0d1117 100%); border-bottom: 1px solid var(--border); padding: 48px 40px 36px; position: relative; overflow: hidden; }
+  .report-header::before { content: ''; position: absolute; top: -60px; right: -60px; width: 300px; height: 300px; border-radius: 50%; background: radial-gradient(circle, rgba(248,81,73,0.12) 0%, transparent 70%); pointer-events: none; }
+  .header-eyebrow { font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+  .header-title { font-family: 'SF Pro Display',-apple-system,'Segoe UI',sans-serif; font-size: 32px; font-weight: 700; letter-spacing: -0.03em; color: var(--text); line-height: 1.2; margin-bottom: 6px; }
+  .header-subtitle { font-family: 'SF Pro Display',-apple-system,sans-serif; font-size: 14px; color: var(--muted); margin-bottom: 24px; }
+  .header-stats { display: flex; gap: 32px; flex-wrap: wrap; }
+  .stat-pill .num { font-size: 28px; font-weight: 700; font-family: 'SF Pro Display',sans-serif; line-height: 1; color: var(--text); }
+  .stat-pill .num.red { color: var(--accent); }
+  .stat-pill .num.orange { color: var(--orange); }
+  .stat-pill .lbl { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-top: 2px; }
+
+  .nav-tabs { display: flex; padding: 0 40px; background: var(--surface); border-bottom: 1px solid var(--border); overflow-x: auto; }
+  .nav-tab { padding: 14px 20px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.15s; white-space: nowrap; background: none; border-top: none; border-left: none; border-right: none; font-family: inherit; }
+  .nav-tab:hover { color: var(--text); }
+  .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .section { display: none; padding: 36px 40px; }
+  .section.active { display: block; }
+  .section-title { font-family: 'SF Pro Display',sans-serif; font-size: 18px; font-weight: 600; margin-bottom: 4px; }
+  .section-desc { font-size: 11px; color: var(--muted); margin-bottom: 28px; letter-spacing: 0.03em; }
+
+  .chart-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 24px; margin-bottom: 24px; }
+  .chart-title { font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 4px; font-family: 'SF Pro Display',sans-serif; }
+  .chart-sub { font-size: 10px; color: var(--muted); margin-bottom: 16px; }
+  canvas { max-height: 300px; }
+
+  .data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .data-table th { text-align: left; padding: 10px 14px; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--border); background: var(--surface2); }
+  .data-table td { padding: 10px 14px; border-bottom: 1px solid rgba(48,54,61,0.5); }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr.peak-row { background: rgba(248,81,73,0.05); }
+  .bar-bg { height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 3px; background: var(--accent); }
+
+  .breakdown-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+  @media (max-width: 700px) { .breakdown-grid { grid-template-columns: 1fr; } }
+  .breakdown-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px; }
+  .bc-label { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .bc-count { font-size: 32px; font-weight: 700; font-family: 'SF Pro Display',sans-serif; line-height: 1; margin-bottom: 4px; }
+  .bc-pct { font-size: 11px; color: var(--muted); margin-bottom: 16px; }
+  .bc-bar { height: 4px; border-radius: 2px; margin-bottom: 12px; }
+  .bc-offenses { font-size: 11px; color: var(--muted); line-height: 1.8; }
+
+  @media (max-width: 600px) { .section { padding: 24px 16px; } .back-nav, .nav-tabs { padding-left: 16px; padding-right: 16px; } .report-header { padding: 32px 16px 24px; } .header-title { font-size: 24px; } }
+</style>
+</head>
+<body>
+
+<nav class="back-nav">
+  <div class="back-nav-logo">
+    <div class="back-nav-logo-mark">U</div>
+    <span>Undaunted</span>
+  </div>
+</nav>
+
+<header class="report-header">
+  <div class="header-eyebrow">Pre-Pilot Crime Intelligence Report · Last 12 Months</div>
+  <h1 class="header-title">Retreat at Greenbriar</h1>
+  <p class="header-subtitle">APD Incident Data · Sep 2025 – Aug 2026 · Zone 4 / Beat 411 · 3000 Continental Colony Pkwy SW</p>
+  <div class="header-stats">
+    <div class="stat-pill"><span class="num">22</span><span class="lbl">Total Incidents</span></div>
+    <div class="stat-pill"><span class="num red">3</span><span class="lbl">Firearm</span></div>
+    <div class="stat-pill"><span class="num orange">7</span><span class="lbl">Violent Crime</span></div>
+    <div class="stat-pill"><span class="num">1</span><span class="lbl">Motor Vehicle Theft</span></div>
+    <div class="stat-pill"><span class="num red">4</span><span class="lbl">Peak Month (Nov/Dec '25)</span></div>
+  </div>
+</header>
+
+<nav class="nav-tabs">
+  <button class="nav-tab active" onclick="showTab('monthly',this)">Monthly Trends</button>
+  <button class="nav-tab" onclick="showTab('breakdown',this)">Crime Breakdown</button>
+</nav>
+
+<!-- ===== MONTHLY TRENDS ===== -->
+<section id="tab-monthly" class="section active">
+  <div class="section-title">Monthly Trends</div>
+  <div class="section-desc">Incident counts by month · September 2025 – August 2026 · 3000 Continental Colony Pkwy SW</div>
+
+  <div class="chart-wrap">
+    <div class="chart-title">Monthly Incident Volume</div>
+    <div class="chart-sub">Last 12 months · Nov & Dec 2025 peak at 4 incidents each</div>
+    <canvas id="monthlyChart"></canvas>
+  </div>
+
+  <div class="chart-wrap">
+    <div class="chart-title">Monthly Stacked by Category</div>
+    <div class="chart-sub">Violent Crime · Firearm · Theft &amp; Burglary · MVT · Residential Burglary · Other</div>
+    <canvas id="stackedChart"></canvas>
+  </div>
+
+  <div class="chart-wrap" style="overflow-x:auto;">
+    <div class="chart-title">Month-by-Month Detail</div>
+    <table class="data-table">
+      <thead><tr>
+        <th>Month</th><th>Total</th>
+        <th style="color:var(--violent)">Violent</th>
+        <th style="color:var(--firearm)">Firearm</th>
+        <th style="color:var(--theft)">Theft</th>
+        <th style="color:var(--mvt)">MVT</th>
+        <th style="color:var(--resburgl)">Res. Burgl</th>
+        <th style="color:var(--other)">Other</th>
+        <th>Volume</th>
+      </tr></thead>
+      <tbody id="monthlyBody"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ===== BREAKDOWN ===== -->
+<section id="tab-breakdown" class="section">
+  <div class="section-title">Crime Breakdown</div>
+  <div class="section-desc">Incident distribution by category · Sep 2025 – Aug 2026 · 22 total incidents</div>
+
+  <div class="breakdown-grid">
+    <div class="breakdown-card">
+      <div class="bc-label">Violent Crime</div>
+      <div class="bc-count" style="color:var(--violent)">7</div>
+      <div class="bc-pct">31.8% of all incidents</div>
+      <div class="bc-bar" style="background:var(--violent);width:100%"></div>
+      <div class="bc-offenses">Simple Assault · Aggravated Assault · Robbery · Rape · Homicide</div>
+    </div>
+    <div class="breakdown-card">
+      <div class="bc-label">Firearm Incidents</div>
+      <div class="bc-count" style="color:var(--firearm)">3</div>
+      <div class="bc-pct">13.6% of all incidents</div>
+      <div class="bc-bar" style="background:var(--firearm);width:42.9%"></div>
+      <div class="bc-offenses">Any offense where a firearm was involved</div>
+    </div>
+    <div class="breakdown-card">
+      <div class="bc-label">Theft &amp; Burglary</div>
+      <div class="bc-count" style="color:var(--theft)">2</div>
+      <div class="bc-pct">9.1% of all incidents</div>
+      <div class="bc-bar" style="background:var(--theft);width:28.6%"></div>
+      <div class="bc-offenses">Larceny · Theft From Vehicle · Non-Residential Burglary</div>
+    </div>
+    <div class="breakdown-card">
+      <div class="bc-label">Motor Vehicle Theft</div>
+      <div class="bc-count" style="color:var(--mvt)">1</div>
+      <div class="bc-pct">4.5% of all incidents</div>
+      <div class="bc-bar" style="background:var(--mvt);width:14.3%"></div>
+      <div class="bc-offenses">Motor Vehicle Theft · Auto Theft</div>
+    </div>
+    <div class="breakdown-card">
+      <div class="bc-label">Residential Burglaries</div>
+      <div class="bc-count" style="color:var(--resburgl)">0</div>
+      <div class="bc-pct">0% of all incidents</div>
+      <div class="bc-bar" style="background:var(--resburgl);width:0%"></div>
+      <div class="bc-offenses">Burglary of a residence or dwelling</div>
+    </div>
+  </div>
+
+  <div class="chart-wrap">
+    <div class="chart-title">Category Distribution — Last 12 Months</div>
+    <canvas id="pieChart"></canvas>
+  </div>
+
+  <div class="chart-wrap">
+    <div class="chart-title">Top NIBRS Offense Types · Last 12 Months</div>
+    <div class="chart-sub">Sep 2025 – Aug 2026</div>
+    <canvas id="nibrsChart"></canvas>
+  </div>
+</section>
+
+<script>
+const MONTHS = [
+  {label:'Sep 2025', total:3,  fa:0, viol:1, theft:1, mvt:1, resb:0, other:0},
+  {label:'Oct 2025', total:2,  fa:1, viol:0, theft:1, mvt:0, resb:0, other:0},
+  {label:'Nov 2025', total:4,  fa:1, viol:2, theft:0, mvt:0, resb:0, other:1},
+  {label:'Dec 2025', total:4,  fa:1, viol:1, theft:0, mvt:0, resb:0, other:2},
+  {label:'Jan 2026', total:1,  fa:0, viol:0, theft:0, mvt:0, resb:0, other:1},
+  {label:'Feb 2026', total:0,  fa:0, viol:0, theft:0, mvt:0, resb:0, other:0},
+  {label:'Mar 2026', total:0,  fa:0, viol:0, theft:0, mvt:0, resb:0, other:0},
+  {label:'Apr 2026', total:0,  fa:0, viol:0, theft:0, mvt:0, resb:0, other:0},
+  {label:'May 2026', total:2,  fa:0, viol:1, theft:0, mvt:0, resb:0, other:1},
+  {label:'Jun 2026', total:2,  fa:0, viol:1, theft:0, mvt:0, resb:0, other:1},
+  {label:'Jul 2026', total:3,  fa:0, viol:1, theft:0, mvt:0, resb:0, other:2},
+  {label:'Aug 2026', total:1,  fa:0, viol:0, theft:0, mvt:0, resb:0, other:1},
+];
+
+const NIBRS = [
+  ['Simple Assault',7],['All Other Offenses',4],['All Other Larceny',2],
+  ['Aggravated Assault',2],['Destruction/Vandalism',2],['Motor Vehicle Theft',1],
+  ['Robbery',1],['Disorderly Conduct',1]
+];
+
+function showTab(name, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+}
+
+Chart.defaults.color = '#8b949e';
+Chart.defaults.borderColor = '#30363d';
+Chart.defaults.font.family = "'SF Mono','Fira Code',monospace";
+Chart.defaults.font.size = 11;
+
+const labels = MONTHS.map(m => m.label);
+const maxTotal = Math.max(...MONTHS.map(m => m.total));
+
+new Chart(document.getElementById('monthlyChart'), {
+  type: 'bar',
+  data: {
+    labels,
+    datasets: [{
+      label: 'Total Incidents',
+      data: MONTHS.map(m => m.total),
+      backgroundColor: MONTHS.map(m => m.total === maxTotal ? 'rgba(248,81,73,0.7)' : 'rgba(248,81,73,0.35)'),
+      borderColor: MONTHS.map(m => m.total === maxTotal ? '#f85149' : 'rgba(248,81,73,0.6)'),
+      borderWidth: 1, borderRadius: 4
+    }]
+  },
+  options: { responsive:true, maintainAspectRatio:true, plugins:{legend:{display:false}},
+    scales:{ x:{grid:{color:'rgba(48,54,61,0.5)'}}, y:{grid:{color:'rgba(48,54,61,0.5)'},beginAtZero:true,ticks:{stepSize:1}} } }
+});
+
+new Chart(document.getElementById('stackedChart'), {
+  type: 'bar',
+  data: {
+    labels,
+    datasets: [
+      {label:'Violent',  data:MONTHS.map(m=>m.viol),  backgroundColor:'rgba(255,123,0,0.85)',  borderRadius:2},
+      {label:'Firearm',  data:MONTHS.map(m=>m.fa),    backgroundColor:'rgba(248,81,73,0.85)',  borderRadius:2},
+      {label:'Theft',    data:MONTHS.map(m=>m.theft),  backgroundColor:'rgba(255,215,0,0.85)',  borderRadius:2},
+      {label:'MVT',      data:MONTHS.map(m=>m.mvt),    backgroundColor:'rgba(63,185,80,0.85)',  borderRadius:2},
+      {label:'Res.Burgl',data:MONTHS.map(m=>m.resb),   backgroundColor:'rgba(88,166,255,0.85)', borderRadius:2},
+      {label:'Other',    data:MONTHS.map(m=>m.other),  backgroundColor:'rgba(139,148,158,0.6)', borderRadius:2}
+    ]
+  },
+  options: { responsive:true, maintainAspectRatio:true, plugins:{legend:{labels:{color:'#8b949e',boxWidth:10}}},
+    scales:{ x:{stacked:true,grid:{color:'rgba(48,54,61,0.5)'}}, y:{stacked:true,grid:{color:'rgba(48,54,61,0.5)'},beginAtZero:true} } }
+});
+
+const tbody = document.getElementById('monthlyBody');
+MONTHS.forEach(m => {
+  const pct = maxTotal > 0 ? Math.round(m.total / maxTotal * 100) : 0;
+  tbody.innerHTML += `<tr${m.total === maxTotal && maxTotal > 0 ? ' class="peak-row"' : ''}>
+    <td style="color:var(--text)">${m.label}${m.total===maxTotal&&maxTotal>0?' <span style="color:var(--accent);font-size:10px;">↑ peak</span>':''}</td>
+    <td>${m.total}</td>
+    <td style="color:var(--violent)">${m.viol||'—'}</td>
+    <td style="color:var(--firearm)">${m.fa||'—'}</td>
+    <td style="color:var(--theft)">${m.theft||'—'}</td>
+    <td style="color:var(--mvt)">${m.mvt||'—'}</td>
+    <td style="color:var(--resburgl)">${m.resb||'—'}</td>
+    <td style="color:var(--other)">${m.other||'—'}</td>
+    <td><div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div></td>
+  </tr>`;
+});
+
+new Chart(document.getElementById('pieChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Violent Crime','Firearm','Theft & Burglary','MVT','Res. Burglary','Other'],
+    datasets: [{
+      data: [7,3,2,1,0,9],
+      backgroundColor: ['rgba(255,123,0,0.85)','rgba(248,81,73,0.85)','rgba(255,215,0,0.85)','rgba(63,185,80,0.85)','rgba(88,166,255,0.85)','rgba(139,148,158,0.6)'],
+      borderColor: ['#ff7b00','#f85149','#ffd700','#3fb950','#58a6ff','#8b949e'],
+      borderWidth: 1
+    }]
+  },
+  options: { responsive:true, maintainAspectRatio:true, plugins:{legend:{labels:{color:'#8b949e',boxWidth:12}}}, cutout:'60%' }
+});
+
+new Chart(document.getElementById('nibrsChart'), {
+  type: 'bar',
+  data: {
+    labels: NIBRS.map(n=>n[0]),
+    datasets: [{label:'Incidents',data:NIBRS.map(n=>n[1]),backgroundColor:'rgba(88,166,255,0.6)',borderColor:'#58a6ff',borderWidth:1,borderRadius:4}]
+  },
+  options: { indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+    scales:{x:{grid:{color:'rgba(48,54,61,0.5)'},beginAtZero:true},y:{grid:{display:false}}} }
+});
+document.getElementById('nibrsChart').style.maxHeight='240px';
+</script>
+</body>
+</html>

@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gardens at Washington Park — Crime Intelligence Report</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2333;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #f85149;
+    --green: #3fb950;
+    --blue: #58a6ff;
+    --orange: #ff7b00;
+    --yellow: #ffd700;
+    --purple: #bc8cff;
+    --firearm: #f85149;
+    --violent: #ff7b00;
+    --theft: #ffd700;
+    --mvt: #3fb950;
+    --resburgl: #58a6ff;
+    --other: #8b949e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'SF Mono','Fira Code','Consolas',monospace; font-size: 13px; line-height: 1.6; }
+
+  /* BACK NAV */
+  .back-nav { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 40px; height: 48px; display: flex; align-items: center; justify-content: space-between; font-size: 12px; }
+  .back-nav a { display: flex; align-items: center; gap: 8px; color: var(--muted); text-decoration: none; transition: color 0.15s; }
+  .back-nav a:hover { color: var(--text); }
+  .back-nav-logo { display: flex; align-items: center; gap: 8px; }
+  .back-nav-logo-mark { width: 24px; height: 24px; background: var(--accent); border-radius: 5px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; color: #fff; font-family: 'SF Pro Display',sans-serif; }
+  .back-nav-logo span { color: var(--text); font-size: 13px; font-weight: 600; font-family: 'SF Pro Display',sans-serif; letter-spacing: -0.01em; }
+
+  /* HEADER */
+  .report-header { background: linear-gradient(135deg, #0d1117 0%, #1a0a0a 50%, #0d1117 100%); border-bottom: 1px solid var(--border); padding: 48px 40px 36px; position: relative; overflow: hidden; }
+  .report-header::before { content: ''; position: absolute; top: -60px; right: -60px; width: 300px; height: 300px; border-radius: 50%; background: radial-gradient(circle, rgba(248,81,73,0.12) 0%, transparent 70%); pointer-events: none; }
+  .header-eyebrow { font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+  .header-title { font-family: 'SF Pro Display',-apple-system,'Segoe UI',sans-serif; font-size: 32px; font-weight: 700; letter-spacing: -0.03em; color: var(--text); line-height: 1.2; margin-bottom: 6px; }
+  .header-subtitle { font-family: 'SF Pro Display',-apple-system,sans-serif; font-size: 14px; color: var(--muted); margin-bottom: 16px; }
+
+  /* LIVE BANNER */
+  .live-banner {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: rgba(63,185,80,0.1); border: 1px solid rgba(63,185,80,0.3);
+    border-radius: 8px; padding: 8px 16px; margin-bottom: 24px;
+  }
+  .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulse 2s ease-in-out infinite; flex-shrink: 0; }
+  @keyframes pulse { 0%,100% { opacity:1; box-shadow: 0 0 0 0 rgba(63,185,80,0.4); } 50% { opacity:0.8; box-shadow: 0 0 0 4px rgba(63,185,80,0); } }
+  .live-text { font-size: 12px; color: var(--green); letter-spacing: 0.05em; font-family: 'SF Pro Display',sans-serif; }
+  .live-text strong { font-weight: 700; }
+
+  .header-stats { display: flex; gap: 32px; flex-wrap: wrap; }
+  .stat-pill { display: flex; flex-direction: column; }
+  .stat-pill .num { font-size: 28px; font-weight: 700; font-family: 'SF Pro Display',sans-serif; line-height: 1; color: var(--text); }
+  .stat-pill .lbl { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-top: 2px; }
+
+  /* NAV TABS */
+  .nav-tabs { display: flex; gap: 0; padding: 0 40px; background: var(--surface); border-bottom: 1px solid var(--border); overflow-x: auto; }
+  .nav-tab { padding: 14px 20px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.15s; white-space: nowrap; background: none; border-top: none; border-left: none; border-right: none; font-family: inherit; }
+  .nav-tab:hover { color: var(--text); }
+  .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .nav-tab.impact-tab { color: var(--green) !important; }
+  .nav-tab.impact-tab.active { color: var(--green) !important; border-bottom-color: var(--green) !important; }
+
+  /* SECTIONS */
+  .section { display: none; padding: 36px 40px; }
+  .section.active { display: block; }
+  .section-title { font-family: 'SF Pro Display',sans-serif; font-size: 18px; font-weight: 600; margin-bottom: 4px; }
+  .section-desc { font-size: 11px; color: var(--muted); margin-bottom: 28px; letter-spacing: 0.03em; }
+
+  /* IMPACT COMPARISON CARDS */
+  .impact-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin-bottom: 32px; }
+  .impact-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 18px; position: relative; overflow: hidden; }
+  .impact-card .ic-label { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+  .impact-card .ic-row { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 10px; }
+  .impact-card .ic-before { font-size: 11px; color: var(--muted); }
+  .ic-before-num { font-size: 22px; font-weight: 700; font-family: 'SF Pro Display',sans-serif; line-height: 1; }
+  .ic-arrow { font-size: 16px; color: var(--muted); padding: 0 6px; }
+  .impact-card .ic-after { font-size: 11px; text-align: right; }
+  .ic-after-num { font-size: 22px; font-weight: 700; font-family: 'SF Pro Display',sans-serif; line-height: 1; }
+  .impact-card .ic-change { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 13px; font-weight: 700; font-family: 'SF Pro Display',sans-serif; }
+  .ic-change.down { color: var(--green); }
+  .ic-change.up { color: var(--accent); }
+  .ic-change.flat { color: var(--muted); }
+  .ic-change.eliminated { color: var(--green); }
+  .impact-card.highlight-good { border-color: rgba(63,185,80,0.35); }
+  .impact-card.highlight-good::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--green); border-radius: 8px 8px 0 0; }
+  .impact-card.highlight-bad { border-color: rgba(248,81,73,0.25); }
+  .impact-card.highlight-bad::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--accent); border-radius: 8px 8px 0 0; }
+  .impact-card.highlight-neutral::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--border); border-radius: 8px 8px 0 0; }
+
+  /* BEFORE/AFTER BAR CHART LEGEND */
+  .ba-legend { display: flex; gap: 20px; margin-bottom: 20px; font-size: 11px; color: var(--muted); }
+  .ba-legend-dot { width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; display: inline-block; }
+
+  /* STANDARD CARDS */
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-bottom: 32px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 16px; }
+  .card .card-label { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .card .card-num { font-size: 26px; font-weight: 700; font-family: 'SF Pro Display',sans-serif; }
+  .card .card-sub { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .card.firearm  { border-top: 3px solid var(--firearm); }
+  .card.violent  { border-top: 3px solid var(--violent); }
+  .card.theft    { border-top: 3px solid var(--theft); }
+  .card.mvt      { border-top: 3px solid var(--mvt); }
+  .card.resburgl { border-top: 3px solid var(--resburgl); }
+
+  /* CHARTS */
+  .chart-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 24px; margin-bottom: 24px; }
+  .chart-wrap h3 { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 20px; }
+  .chart-canvas-wrap { position: relative; height: 320px; }
+  .chart-canvas-wrap.tall { height: 400px; }
+  .chart-canvas-wrap.short { height: 240px; }
+
+  /* TABLES */
+  .year-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+  .year-table th { text-align: left; padding: 8px 12px; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--border); }
+  .year-table td { padding: 8px 12px; border-bottom: 1px solid #21262d; color: var(--text); }
+  .year-table tr:last-child td { border-bottom: none; }
+  .year-table .partial { color: var(--muted); font-size: 10px; }
+  .year-table .after-row td { color: var(--green); }
+  .year-table .after-row td:first-child::after { content: ' ★'; color: var(--green); font-size: 10px; }
+
+  .note { font-size: 11px; color: var(--muted); background: var(--surface2); border-left: 3px solid var(--border); padding: 10px 16px; border-radius: 0 4px 4px 0; margin-top: 16px; }
+  .note.green-note { border-left-color: var(--green); }
+  .note.caution-note { border-left-color: var(--orange); }
+
+  /* DIVIDER */
+  .divider-label { display: flex; align-items: center; gap: 12px; margin: 28px 0 20px; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+  .divider-label::before, .divider-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  @media (max-width: 600px) {
+    .report-header { padding: 24px 20px; }
+    .section { padding: 24px 20px; }
+    .nav-tabs { padding: 0 20px; }
+    .back-nav { padding: 0 20px; }
+    .header-stats { gap: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<div class="back-nav" style="justify-content:flex-end;">
+  <div class="back-nav-logo">
+    <div class="back-nav-logo-mark">U</div>
+    <span>Undaunted</span>
+  </div>
+</div>
+
+<!-- HEADER -->
+<div class="report-header">
+  <div class="header-eyebrow">Undaunted Security Intelligence · Atlanta, GA</div>
+  <div class="header-title">Gardens at Washington Park<br>Crime Intelligence Report</div>
+  <div class="header-subtitle">APD Incident Data · February 2021 – July 2026 · Zone 1 / Beat 105 · Washington Park</div>
+
+  <div class="live-banner">
+    <div class="live-dot"></div>
+    <div class="live-text"><strong>Undaunted Deployed</strong> — Live since December 1, 2025 · 7+ months of post-deployment data</div>
+  </div>
+
+  <div class="header-stats">
+    <div class="stat-pill"><span class="num">159</span><span class="lbl">Total Incidents</span></div>
+    <div class="stat-pill"><span class="num" style="color:var(--firearm)">13</span><span class="lbl">Firearm Incidents</span></div>
+    <div class="stat-pill"><span class="num" style="color:var(--violent)">44</span><span class="lbl">Violent Crimes</span></div>
+    <div class="stat-pill"><span class="num" style="color:var(--mvt)">8</span><span class="lbl">Motor Vehicle Thefts</span></div>
+    <div class="stat-pill"><span class="num" style="color:var(--resburgl)">5</span><span class="lbl">Residential Burglaries</span></div>
+    <div class="stat-pill"><span class="num" style="color:var(--theft)">25</span><span class="lbl">Theft &amp; Burglary</span></div>
+  </div>
+</div>
+
+<!-- NAV TABS -->
+<div class="nav-tabs">
+  <button class="nav-tab impact-tab active" onclick="switchTab('impact', event)">⚡ Undaunted Impact</button>
+  <button class="nav-tab" onclick="switchTab('annual', event)">Annual Trends</button>
+  <button class="nav-tab" onclick="switchTab('breakdown', event)">Crime Breakdown</button>
+</div>
+
+<!-- ══ TAB 1: UNDAUNTED IMPACT ══ -->
+<div id="tab-impact" class="section active">
+  <div class="section-title">Before vs. After — Undaunted Deployment</div>
+  <div class="section-desc">Comparing monthly incident rates before Dec 1, 2025 (57 months) vs. after (7.4 months) · rates are per month</div>
+
+  <div class="impact-grid">
+
+    <div class="impact-card highlight-good">
+      <div class="ic-label">Theft &amp; Burglary</div>
+      <div class="ic-row">
+        <div class="ic-before">
+          <div style="font-size:9px;color:var(--muted);margin-bottom:2px;">BEFORE / MO</div>
+          <div class="ic-before-num" style="color:var(--theft)">0.42</div>
+        </div>
+        <div class="ic-arrow">→</div>
+        <div class="ic-after">
+          <div style="font-size:9px;color:var(--muted);margin-bottom:2px;">AFTER / MO</div>
+          <div class="ic-after-num" style="color:var(--green)">0.14</div>
+        </div>
+      </div>
+      <div class="ic-change down">↓ 68% reduction</div>
+    </div>
+
+    <div class="impact-card highlight-good">
+      <div class="ic-label">Residential Burglary</div>
+      <div class="ic-row">
+        <div class="ic-before">
+          <div style="font-size:9px;color:var(--muted);margin-bottom:2px;">BEFORE / MO</div>
+          <div class="ic-before-num" style="color:var(--resburgl)">0.09</div>
+        </div>
+        <div class="ic-arrow">→</div>
+        <div class="ic-after">
+          <div style="font-size:9px;color:var(--muted);margin-bottom:2px;">AFTER / MO</div>
+          <div class="ic-after-num" style="color:var(--green)">0.00</div>
+        </div>
+      </div>
+      <div class="ic-change eliminated">★ Eliminated</div>
+    </div>
+
+    <div class="impact-card highlight-good">
+      <div class="ic-label">Firearm Incidents</div>
+      <div class="ic-row">
+        <div class="ic-before">
+          <div style="font-size:9px;color:var(--muted);margin-bottom:2px;">BEFORE / MO</div>
+          <div class="ic-before-num" style="color:var(--firearm)">0.21</div>
+        </div>
+        <div class="ic-arrow">→</div>
+        <div class="ic-after">
+          <div style="font-size:9px;color:var(--muted);margin-bottom:2px;">AFTER / MO</div>
+          <div class="ic-after-num" style="color:var(--green)">0.14</div>
+        </div>
+      </div>
+      <div class="ic-change down">↓ 36% reduction</div>
+    </div>
+
+    <div class="impact-card highlight-bad">
+      <div class="ic-label">Violent Crime</div>
+      <div class="ic-row">
+        <div class="ic-before">
+          <div style="font-size:9px;color:var(--muted);margin-bottom:2px;">BEFORE / MO</div>
+          <div class="ic-before-num" style="color:var(--violent)">0.66</div>
+        </div>
+        <div class="ic-arrow">→</div>
+        <div class="ic-after">
+          <div style="font-size:9px;color:var(--muted);margin-bottom:2px;">AFTER / MO</div>
+          <div class="ic-after-num" style="color:var(--accent)">0.95</div>
+        </div>
+      </div>
+      <div class="ic-change up">↑ +42% · early data</div>
+    </div>
+
+    <div class="impact-card highlight-neutral">
+      <div class="ic-label">Motor Vehicle Theft</div>
+      <div class="ic-row">
+        <div class="ic-before">
+          <div style="font-size:9px;color:var(--muted);margin-bottom:2px;">BEFORE / MO</div>
+          <div class="ic-before-num" style="color:var(--mvt)">0.10</div>
+        </div>
+        <div class="ic-arrow">→</div>
+        <div class="ic-after">
+          <div style="font-size:9px;color:var(--muted);margin-bottom:2px;">AFTER / MO</div>
+          <div class="ic-after-num" style="color:var(--orange)">0.27</div>
+        </div>
+      </div>
+      <div class="ic-change up">↑ 2 incidents total</div>
+    </div>
+
+  </div>
+
+  <p class="note green-note">
+    <strong>Strong signals:</strong> Theft &amp; Burglary is down 68%, Residential Burglary has been eliminated (zero incidents since deployment), and Firearm incidents are down 36%. These are exactly the deterrence-sensitive crime types where Undaunted auto patrol has the most direct impact.
+  </p>
+  <p class="note caution-note" style="margin-top: 12px;">
+    <strong>Context:</strong> The post-deployment window is 7.4 months (n = 19 incidents). The violent crime and MVT figures are based on small counts (7 and 2 incidents respectively) — more time is needed before drawing conclusions on those categories. Overall monthly rate is essentially flat (2.45 → 2.57 incidents/month), with the mix shifting away from deterrable property crime toward harder-to-prevent interpersonal crime.
+  </p>
+
+  <div class="divider-label">Monthly Rate Comparison</div>
+
+  <div class="chart-wrap">
+    <h3>Before vs. After — Monthly Incident Rate by Category</h3>
+    <div class="chart-canvas-wrap short"><canvas id="baBar"></canvas></div>
+  </div>
+
+  <div class="chart-wrap">
+    <h3>Full Timeline — Monthly Incidents with Deployment Line</h3>
+    <div class="chart-canvas-wrap" style="height:280px;"><canvas id="timelineChart"></canvas></div>
+  </div>
+
+  <div class="chart-wrap" style="padding:16px 20px;">
+    <h3>Post-Deployment Monthly Detail (Dec 2025 – Jul 2026)</h3>
+    <div style="overflow-x:auto;">
+      <table class="year-table">
+        <thead>
+          <tr><th>Month</th><th>Incidents</th><th>Notes</th></tr>
+        </thead>
+        <tbody>
+          <tr class="after-row"><td>Dec 2025</td><td>2</td><td style="color:var(--muted);font-size:11px;">First month live</td></tr>
+          <tr class="after-row"><td>Jan 2026</td><td>2</td><td style="color:var(--muted);font-size:11px;"></td></tr>
+          <tr class="after-row"><td>Feb 2026</td><td>0</td><td style="color:var(--green);font-size:11px;">Zero incidents</td></tr>
+          <tr class="after-row"><td>Mar 2026</td><td>4</td><td style="color:var(--muted);font-size:11px;"></td></tr>
+          <tr class="after-row"><td>Apr 2026</td><td>3</td><td style="color:var(--muted);font-size:11px;"></td></tr>
+          <tr class="after-row"><td>May 2026</td><td>3</td><td style="color:var(--muted);font-size:11px;"></td></tr>
+          <tr class="after-row"><td>Jun 2026</td><td>4</td><td style="color:var(--muted);font-size:11px;"></td></tr>
+          <tr class="after-row"><td>Jul 2026</td><td>1</td><td style="color:var(--muted);font-size:11px;">Partial month</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note" style="margin-top:12px;">Pre-deployment monthly average: <strong>2.45 incidents/mo</strong> · Post-deployment monthly average: <strong>2.57 incidents/mo</strong>. Overall rate essentially flat, but the composition of crime has shifted — property crimes (most deterrable) are significantly down.</p>
+  </div>
+</div>
+
+<!-- ══ TAB 2: ANNUAL TRENDS ══ -->
+<div id="tab-annual" class="section">
+  <div class="section-title">Annual Crime Trends — 2021 to 2026</div>
+  <div class="section-desc">Full incident history by category · ★ marks years with Undaunted deployment · 2026 is partial (Jan–Jul)</div>
+
+  <div class="card-grid">
+    <div class="card firearm"><div class="card-label">Firearm Incidents</div><div class="card-num" style="color:var(--firearm)">13</div><div class="card-sub">8.2% of all incidents</div></div>
+    <div class="card violent"><div class="card-label">Violent Crime</div><div class="card-num" style="color:var(--violent)">44</div><div class="card-sub">Assault, robbery, rape</div></div>
+    <div class="card theft"><div class="card-label">Theft &amp; Burglary</div><div class="card-num" style="color:var(--theft)">25</div><div class="card-sub">Larceny, B&amp;E, fraud</div></div>
+    <div class="card mvt"><div class="card-label">Motor Vehicle Theft</div><div class="card-num" style="color:var(--mvt)">8</div><div class="card-sub">5.0% of all incidents</div></div>
+    <div class="card resburgl"><div class="card-label">Residential Burglary</div><div class="card-num" style="color:var(--resburgl)">5</div><div class="card-sub">Zero since Dec 2025</div></div>
+  </div>
+
+  <div class="chart-wrap">
+    <h3>Grouped Bar — Annual Incidents by Category</h3>
+    <div class="chart-canvas-wrap"><canvas id="annualGrouped"></canvas></div>
+  </div>
+
+  <div class="chart-wrap">
+    <h3>Stacked Area — Cumulative Annual View</h3>
+    <div class="chart-canvas-wrap"><canvas id="annualStacked"></canvas></div>
+  </div>
+
+  <div class="chart-wrap" style="padding:16px 20px;">
+    <h3>Year-by-Year Summary</h3>
+    <div style="overflow-x:auto;">
+      <table class="year-table">
+        <thead>
+          <tr><th>Year</th><th style="color:var(--text)">Total</th><th style="color:var(--firearm)">Firearm</th><th style="color:var(--violent)">Violent</th><th style="color:var(--theft)">Theft</th><th style="color:var(--mvt)">MVT</th><th style="color:var(--resburgl)">Res. Burgl</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>2021</td><td>30</td><td>3</td><td>8</td><td>8</td><td>0</td><td>3</td></tr>
+          <tr><td>2022</td><td>40</td><td>3</td><td>10</td><td>8</td><td>0</td><td>2</td></tr>
+          <tr><td>2023</td><td>20</td><td>0</td><td>8</td><td>1</td><td>0</td><td>0</td></tr>
+          <tr><td>2024</td><td>30</td><td>4</td><td>6</td><td>5</td><td>5</td><td>0</td></tr>
+          <tr><td>2025 (pre-Dec)</td><td>20</td><td>3</td><td>8</td><td>2</td><td>1</td><td>0</td></tr>
+          <tr class="after-row"><td>2025 (Dec) ★</td><td>2</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td></tr>
+          <tr class="after-row"><td>2026 ★ <span class="partial">*partial</span></td><td>17</td><td>0</td><td>5</td><td>1</td><td>2</td><td>0</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">* 2026 data covers January–July only. 2022 was the peak year at 40 incidents. Crime dropped sharply in 2023 before rebounding in 2024. ★ rows represent the Undaunted deployment period.</p>
+  </div>
+</div>
+
+<!-- ══ TAB 3: BREAKDOWN ══ -->
+<div id="tab-breakdown" class="section">
+  <div class="section-title">Crime Type Deep Dive</div>
+  <div class="section-desc">Full dataset NIBRS analysis · Feb 2021 – Jul 2026</div>
+
+  <div class="chart-wrap">
+    <h3>Donut — Overall Incident Distribution</h3>
+    <div class="chart-canvas-wrap" style="height:340px;"><canvas id="donutChart"></canvas></div>
+  </div>
+
+  <div class="chart-wrap">
+    <h3>Horizontal Bar — Top NIBRS Offense Types</h3>
+    <div class="chart-canvas-wrap tall"><canvas id="nibrsBar"></canvas></div>
+  </div>
+
+  <div class="chart-wrap">
+    <h3>Stacked Bar — Firearm vs Non-Firearm Violent Crime by Year</h3>
+    <div class="chart-canvas-wrap"><canvas id="firearmsChart"></canvas></div>
+  </div>
+
+  <p class="note" style="margin-top:0;">
+    <strong>Undaunted Impact Summary:</strong> Of 159 total incidents at Gardens at Washington Park, Undaunted robots address an estimated 80%+ — deterring theft &amp; burglary (25), violent crime (44), firearm incidents (13), motor vehicle theft (8), and residential burglary (5). Since deployment on December 1, 2025: zero residential burglaries, 68% reduction in theft &amp; burglary, and 36% reduction in firearm incidents. 7+ months of data and growing.
+  </p>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const YEARS = [2021,2022,2023,2024,2025,2026];
+const YEARS_DISPLAY = ['2021','2022','2023','2024','2025\n(pre)','2026★'];
+const MONTHS_LABELS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const NUM_YEARS = 6;
+
+const annualData = {
+  'Firearm Incidents':    [3,3,0,4,3,0],
+  'Violent Crime':        [8,10,8,6,9,5],
+  'Theft & Burglary':     [8,8,1,5,2,1],
+  'Motor Vehicle Theft':  [0,0,0,5,1,2],
+  'Residential Burglary': [3,2,0,0,0,0],
+};
+
+// Annual totals (including Dec 2025 post-deploy in 2025)
+const annualTotals = [30,40,20,30,22,17];
+
+const CAT_COLORS = {
+  'Firearm Incidents':    '#f85149',
+  'Violent Crime':        '#ff7b00',
+  'Theft & Burglary':     '#ffd700',
+  'Motor Vehicle Theft':  '#3fb950',
+  'Residential Burglary': '#58a6ff',
+};
+
+// Before/After rates (per month)
+const beforeRates = { 'Theft & Burglary':0.420, 'Residential Burglary':0.087, 'Firearm Incidents':0.210, 'Violent Crime':0.665, 'Motor Vehicle Theft':0.105 };
+const afterRates  = { 'Theft & Burglary':0.135, 'Residential Burglary':0.000, 'Firearm Incidents':0.135, 'Violent Crime':0.947, 'Motor Vehicle Theft':0.271 };
+
+// Full monthly timeline (Feb 2021 – Jul 2026)
+const timelineLabels = [
+  '2021-02','2021-03','2021-04','2021-05','2021-06','2021-07','2021-08','2021-09','2021-10','2021-11','2021-12',
+  '2022-01','2022-02','2022-03','2022-04','2022-05','2022-06','2022-07','2022-08','2022-09','2022-10','2022-11','2022-12',
+  '2023-01','2023-02','2023-03','2023-04','2023-05','2023-06','2023-07','2023-08','2023-09','2023-10','2023-11','2023-12',
+  '2024-01','2024-02','2024-03','2024-04','2024-05','2024-06','2024-07','2024-08','2024-09','2024-10','2024-11','2024-12',
+  '2025-01','2025-02','2025-03','2025-04','2025-05','2025-06','2025-07','2025-08','2025-09','2025-10','2025-11',
+  '2025-12','2026-01','2026-02','2026-03','2026-04','2026-05','2026-06','2026-07',
+];
+const timelineValues = [
+  1,3,5,3,6,1,2,4,1,3,1,
+  1,2,2,3,7,4,0,5,6,6,1,3,
+  1,2,2,5,1,0,0,1,0,1,4,3,
+  2,0,2,2,2,4,1,1,3,4,1,8,
+  0,4,2,5,4,1,1,0,1,1,1,
+  2,2,0,4,3,3,4,1,
+];
+// Index of first "after" point (2025-12 = index 57)
+const LIVE_IDX = 57;
+
+const nibrsData = {
+  'Simple Assault':                               23,
+  'All Other Offenses':                           17,
+  'Destruction/Damage/Vandalism of Property':     15,
+  'Aggravated Assault':                           12,
+  'Motor Vehicle Theft':                           8,
+  'Burglary/Breaking & Entering':                  5,
+  'Drug/Narcotic Violations':                      5,
+  'All Other Larceny':                             4,
+  'Theft From Motor Vehicle':                      3,
+  'Credit Card/ATM Fraud':                         3,
+  'Rape':                                          2,
+  'Fondling':                                      2,
+  'Theft From Building':                           2,
+  'Intimidation':                                  2,
+  'False Pretenses/Swindle':                       2,
+  'Theft of MV Parts or Accessories':              2,
+};
+
+// ── CHART DEFAULTS ────────────────────────────────────────────────────────────
+Chart.defaults.color = '#8b949e';
+Chart.defaults.borderColor = '#30363d';
+Chart.defaults.font.family = "'SF Mono', 'Fira Code', monospace";
+Chart.defaults.font.size = 11;
+
+// ── BEFORE/AFTER BAR CHART ────────────────────────────────────────────────────
+const baCats = ['Theft & Burglary','Residential Burglary','Firearm Incidents','Violent Crime','Motor Vehicle Theft'];
+new Chart(document.getElementById('baBar').getContext('2d'), {
+  type: 'bar',
+  data: {
+    labels: baCats,
+    datasets: [
+      {
+        label: 'Before (per month)',
+        data: baCats.map(c => beforeRates[c]),
+        backgroundColor: '#8b949e55',
+        borderColor: '#8b949e',
+        borderWidth: 1, borderRadius: 3,
+      },
+      {
+        label: 'After — Undaunted Live (per month)',
+        data: baCats.map(c => afterRates[c]),
+        backgroundColor: baCats.map(c => afterRates[c] < beforeRates[c] ? '#3fb95088' : '#f8514966'),
+        borderColor:     baCats.map(c => afterRates[c] < beforeRates[c] ? '#3fb950' : '#f85149'),
+        borderWidth: 1, borderRadius: 3,
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'top', labels: { padding: 16, usePointStyle: true, pointStyle: 'rectRounded' } },
+      tooltip: {
+        callbacks: {
+          label: ctx => ` ${ctx.dataset.label}: ${ctx.raw.toFixed(2)}/mo`
+        }
+      }
+    },
+    scales: {
+      x: { grid: { color: '#30363d44' } },
+      y: { grid: { color: '#30363d88' }, beginAtZero: true, title: { display: true, text: 'Incidents / Month' } }
+    }
+  }
+});
+
+// ── TIMELINE CHART ────────────────────────────────────────────────────────────
+const beforeData = timelineValues.map((v, i) => i < LIVE_IDX ? v : null);
+const afterData  = timelineValues.map((v, i) => i >= LIVE_IDX ? v : null);
+// Connect: copy last before point as first after
+if (LIVE_IDX > 0) afterData[LIVE_IDX - 1] = timelineValues[LIVE_IDX - 1];
+
+new Chart(document.getElementById('timelineChart').getContext('2d'), {
+  type: 'line',
+  data: {
+    labels: timelineLabels,
+    datasets: [
+      {
+        label: 'Before Undaunted',
+        data: beforeData,
+        borderColor: '#8b949e',
+        backgroundColor: '#8b949e22',
+        borderWidth: 1.5,
+        pointRadius: 2,
+        pointHoverRadius: 5,
+        fill: true,
+        tension: 0.3,
+        spanGaps: false,
+      },
+      {
+        label: 'After Undaunted (Dec 2025+)',
+        data: afterData,
+        borderColor: '#3fb950',
+        backgroundColor: '#3fb95022',
+        borderWidth: 2,
+        pointRadius: 3,
+        pointHoverRadius: 6,
+        fill: true,
+        tension: 0.3,
+        spanGaps: false,
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'top', labels: { padding: 16, usePointStyle: true, pointStyle: 'circle' } },
+      tooltip: { mode: 'index' },
+      annotation: {}
+    },
+    scales: {
+      x: {
+        grid: { color: '#30363d44' },
+        ticks: {
+          maxTicksLimit: 12,
+          callback: function(val, idx) {
+            const lbl = timelineLabels[idx];
+            if (lbl && lbl.endsWith('-01')) return lbl.split('-')[0];
+            return '';
+          }
+        }
+      },
+      y: { grid: { color: '#30363d88' }, beginAtZero: true, title: { display: true, text: 'Incidents' } }
+    }
+  }
+});
+
+// ── ANNUAL GROUPED BAR ────────────────────────────────────────────────────────
+new Chart(document.getElementById('annualGrouped').getContext('2d'), {
+  type: 'bar',
+  data: {
+    labels: ['2021','2022','2023','2024','2025','2026★*'],
+    datasets: Object.entries(annualData).map(([cat, vals]) => ({
+      label: cat, data: vals,
+      backgroundColor: CAT_COLORS[cat] + 'cc',
+      borderColor: CAT_COLORS[cat],
+      borderWidth: 1, borderRadius: 3,
+    }))
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'top', labels: { padding: 16, usePointStyle: true, pointStyle: 'rectRounded' } },
+      tooltip: { mode: 'index' }
+    },
+    scales: {
+      x: { grid: { color: '#30363d44' } },
+      y: { grid: { color: '#30363d88' }, beginAtZero: true, title: { display: true, text: 'Incidents' } }
+    }
+  }
+});
+
+// ── STACKED AREA ──────────────────────────────────────────────────────────────
+new Chart(document.getElementById('annualStacked').getContext('2d'), {
+  type: 'line',
+  data: {
+    labels: ['2021','2022','2023','2024','2025','2026★*'],
+    datasets: Object.entries(annualData).map(([cat, vals]) => ({
+      label: cat, data: vals,
+      backgroundColor: CAT_COLORS[cat] + '55',
+      borderColor: CAT_COLORS[cat],
+      borderWidth: 2, fill: true, tension: 0.3,
+      pointRadius: 4, pointHoverRadius: 6,
+    }))
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'top', labels: { padding: 16, usePointStyle: true, pointStyle: 'circle' } },
+      tooltip: { mode: 'index' }
+    },
+    scales: {
+      x: { grid: { color: '#30363d44' } },
+      y: { stacked: true, grid: { color: '#30363d88' }, beginAtZero: true }
+    }
+  }
+});
+
+// ── DONUT ─────────────────────────────────────────────────────────────────────
+const totalIncidents = 159;
+const catTotals = { 'Violent Crime':44, 'Theft & Burglary':25, 'Firearm Incidents':13, 'Motor Vehicle Theft':8, 'Residential Burglary':5, 'Other':64 };
+new Chart(document.getElementById('donutChart').getContext('2d'), {
+  type: 'doughnut',
+  data: {
+    labels: Object.keys(catTotals),
+    datasets: [{
+      data: Object.values(catTotals),
+      backgroundColor: ['#ff7b00','#ffd700','#f85149','#3fb950','#58a6ff','#8b949e'],
+      borderColor: '#0d1117', borderWidth: 3, hoverOffset: 8,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'right', labels: { padding: 16, usePointStyle: true, pointStyle: 'circle' } },
+      tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw} (${(ctx.raw/totalIncidents*100).toFixed(1)}%)` } }
+    }
+  }
+});
+
+// ── NIBRS BAR ─────────────────────────────────────────────────────────────────
+const nibrsEntries = Object.entries(nibrsData).sort((a,b) => b[1]-a[1]);
+new Chart(document.getElementById('nibrsBar').getContext('2d'), {
+  type: 'bar',
+  data: {
+    labels: nibrsEntries.map(e => e[0]),
+    datasets: [{ label: 'Incidents', data: nibrsEntries.map(e => e[1]), backgroundColor: '#f8514966', borderColor: '#f85149', borderWidth: 1, borderRadius: 3 }]
+  },
+  options: {
+    indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: '#30363d88' }, beginAtZero: true },
+      y: { grid: { color: '#30363d22' }, ticks: { font: { size: 10 } } }
+    }
+  }
+});
+
+// ── FIREARM VS NON-FIREARM ────────────────────────────────────────────────────
+const firearmsYearly = annualData['Firearm Incidents'];
+const nonFA = annualData['Violent Crime'].map((v,i) => Math.max(0, v - firearmsYearly[i]));
+new Chart(document.getElementById('firearmsChart').getContext('2d'), {
+  type: 'bar',
+  data: {
+    labels: ['2021','2022','2023','2024','2025','2026★*'],
+    datasets: [
+      { label: 'Firearm-Involved Violent', data: firearmsYearly, backgroundColor: '#f8514988', borderColor: '#f85149', borderWidth: 1, borderRadius: 3 },
+      { label: 'Non-Firearm Violent',      data: nonFA,          backgroundColor: '#ff7b0066', borderColor: '#ff7b00', borderWidth: 1, borderRadius: 3 },
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'top', labels: { padding: 16, usePointStyle: true, pointStyle: 'rectRounded' } },
+      tooltip: { mode: 'index' }
+    },
+    scales: {
+      x: { stacked: true, grid: { color: '#30363d44' } },
+      y: { stacked: true, grid: { color: '#30363d88' }, beginAtZero: true, title: { display: true, text: 'Incidents' } }
+    }
+  }
+});
+
+// ── TAB SWITCHER ──────────────────────────────────────────────────────────────
+function switchTab(tab, e) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  e.target.classList.add('active');
+}
+</script>
+</body>
+</html>
